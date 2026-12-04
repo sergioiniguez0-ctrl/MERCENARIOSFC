@@ -11,7 +11,8 @@
     "verify:legacy": "node scripts/verify-rating.mjs && node scripts/verify-market-value.mjs && node scripts/verify-commitment.mjs && node scripts/verify-potrero-paths.mjs && node scripts/verify-secret-missions-engine.mjs && node scripts/verify-secret-missions-store.mjs",
     "verify:upgrade": "node scripts/verify-upgrade.mjs",
     "verify:missions": "node scripts/verify-easy-missions.mjs",
-    "verify:season": "node --test scripts/verify-season-preview.mjs scripts/verify-year-end.mjs scripts/verify-club-extras.mjs scripts/verify-gala-demo.mjs scripts/verify-award-frames.mjs scripts/verify-player-portraits.mjs scripts/verify-season-achievements.mjs scripts/verify-player-report.mjs"
+    "verify:season": "node --test scripts/verify-season-preview.mjs scripts/verify-year-end.mjs scripts/verify-club-extras.mjs scripts/verify-gala-demo.mjs scripts/verify-award-frames.mjs scripts/verify-player-portraits.mjs scripts/verify-season-achievements.mjs scripts/verify-player-report.mjs && node scripts/verify-release-assets.mjs",
+    "prebuild": "node scripts/verify-release-assets.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.5.0",

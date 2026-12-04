@@ -31,7 +31,7 @@ function createMockStorage() {
     async get(key, shared) {
       await wait(Math.random() * 4);
       const k = (shared ? "shared:" : "personal:") + key;
-      if (!data.has(k)) throw new Error(`storage: key not found "${key}"`);
+      if (!data.has(k)) return {key,value:null,shared}; // Same missing-document contract as clubStorage and Firestore.
       return { key, value: data.get(k), shared };
     },
     async set(key, value, shared) {

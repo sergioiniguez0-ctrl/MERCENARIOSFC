@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {progressiveRating,computeMatchRating,withRatingHistory} from '../src/lib/rating.js';
+import {buildSocieties} from '../src/lib/societies.js';
+const p=(id,team,goals=0,position='DC')=>({playerId:id,team,goals,position,assists:0});
+const match=(id,date,goals=1)=>({id,date,mode:'Fútbol 8',participants:[p('a','A',goals),p('b','A'),p('c','B',1)]});
+assert.deepEqual([0,1,3,7,15].map(progressiveRating),[6,7,8,9,10]);
+assert.ok(progressiveRating(7.2)-9<0.03);
+let m=match('a','2026-01-01');m.captains={B:'c'};m.participants[0].goals=2;
+assert.equal(computeMatchRating(m,'c',{}).captainLoss,0.5);
+m.participants[0].goals=1;assert.equal(computeMatchRating(m,'c',{}).captainLoss,0);
+m.captains={A:'c'};m.participants[2].goals=2;assert.equal(computeMatchRating(m,'c',{}).captainLoss,0);
+let history=withRatingHistory([match('b','2026-02-01',2),match('a','2026-01-01',1)]);
+assert.equal(computeMatchRating(history[0],'a',{}).improvementMerit,0.2);
+assert.equal(computeMatchRating(history[1],'a',{}).improvementMerit,0);
+assert.equal(JSON.stringify(history).includes('previousPerformance'),false);
+let repeated=withRatingHistory([1,2,3].map(n=>match('m'+n,`2026-01-0${n}`,2)));
+assert.equal(computeMatchRating(repeated[2],'a',{}).improvementMerit,0);
+const games=Array.from({length:5},(_,i)=>match('m'+i,`2026-01-0${i+1}`,2));
+const societies=buildSocieties(games);
+assert.equal(societies.pairs.length,1);assert.equal(societies.pairs[0].pj,5);assert.equal(societies.pairs[0].wins,5);
+const nonOfficial={...games[0],id:'extra',mode:'Fútbol 6'};
+assert.equal(buildSocieties([...games,nonOfficial]).pairs[0].pj,5);
+const votes=Object.fromEntries(Array.from({length:20},(_,i)=>['v'+i,'a']));
+assert.equal(computeMatchRating(games[0],'a',votes).breakdown.votes,0.6000000000000001);
+for(const goals of [0,1,2,3,5,10,20,100]) {const m=match('x','2026-01-01',goals);const r=computeMatchRating(m,'a',votes);assert.ok(r.rating>=2&&r.rating<=10);}
+console.log('OK: escala progresiva, límites, capitanes, historial, bonus sin acumulación y sociedades.');
+console.table([0,1,2,3,5,8,12,20].map(goals=>({goles:goals,nota:computeMatchRating(match('x','2026-01-01',goals),'a',{}).rating.toFixed(2)})));

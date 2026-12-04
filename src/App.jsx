@@ -825,7 +825,7 @@ export default function App() {
     } catch (e) { setLoginError(e.message); }
   }
   async function logoutAdmin() {
-    await perform(async () => { await clubApi("logout"); setSession(null); setIsAdmin(false); setCurrentUserId(null); });
+    await perform(async () => { await clubApi("logout"); setSession(null); setIsAdmin(false); setCurrentUserId(null); window.location.replace("/"); });
   }
   async function updateOwnProfile(profile) {
     const r = await clubApi("profile", { profile });

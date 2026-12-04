@@ -3,15 +3,15 @@ export { AVATAR_IDS } from './avatarCatalog.js';
 export const MAX_PLAYERS = 50;
 export const MAX_DORSAL = 99;
 export const PROFILE_COLORS = ['#0D6EFD', '#922b45', '#15803d', '#7c3aed', '#b45309', '#475569'];
-export const PROFILE_POSITIONS = ['ARQ', 'DFC', 'LAT', 'VOD', 'VOF', 'DC', 'EXT', 'DEF', 'MED', 'DEL'];
-export const PROFILE_FIELDS = ['nickname', 'age', 'number', 'avatarId', 'position', 'secondaryPosition', 'dominantFoot', 'bio', 'profileColor'];
+export const PROFILE_POSITIONS = ['ARQ', 'DFC', 'LAT', 'VOD', 'VOF', 'DC', 'EXT', 'DEF', 'MED', 'DEL', 'MC', 'MCD', 'MCO', 'VOL'];
+export const PROFILE_FIELDS = ['nickname', 'age', 'number', 'avatarId', 'position', 'secondaryPosition', 'dominantFoot', 'bio', 'profileColor', 'ageRange', 'photoUrl'];
 export function availableNumbers(players, playerId) {
   const used = new Set(players.filter(p=>p.id!==playerId).map(p=>Number(p.number)));
   return Array.from({length:MAX_DORSAL},(_,i)=>i+1).filter(n=>!used.has(n));
 }
 export function normalizeProfile(input, players, id, {admin=false}={}) {
   const out = {};
-  const allowed = admin ? [...PROFILE_FIELDS, 'name'] : PROFILE_FIELDS.filter(key=>key!=='bio');
+  const allowed = admin ? [...PROFILE_FIELDS, 'name'] : PROFILE_FIELDS.filter(key=>key!=='photoUrl');
   for (const key of Object.keys(input)) {
     if (!allowed.includes(key)) throw new Error('Ese campo no se puede editar desde el perfil.');
   }
@@ -29,6 +29,8 @@ export function normalizeProfile(input, players, id, {admin=false}={}) {
     if (players.some(p=>p.id!==id&&Number(p.number)===n)) throw new Error(`El dorsal #${n} ya está ocupado.`);
     out.number=n;
   }
+  if ('ageRange' in input) {if(!['','Menor de 18','18–21','22–25','26–29','+30'].includes(input.ageRange))throw new Error('Elegí un rango válido.');out.ageRange=input.ageRange;}
+  if ('photoUrl' in input) {if(typeof input.photoUrl!=='string'||!(/^\/album\/[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(input.photoUrl)||input.photoUrl===''))throw new Error('Foto inválida.');out.photoUrl=input.photoUrl;}
   if ('age' in input) {
     const n=input.age===''||input.age==null?null:Number(input.age);
     if(n!==null&&(!Number.isInteger(n)||n<5||n>99)) throw new Error('La edad debe estar entre 5 y 99 años.');

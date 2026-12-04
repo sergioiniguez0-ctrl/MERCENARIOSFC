@@ -1,3 +1,4 @@
+import {createSeasonService} from './seasonService.js';
 import {assignMissionIfNeeded,evaluateAssignment,toPublicView} from '../src/lib/secretMissionsStore.js';
 import {draftAsShellMatch} from '../src/lib/upcomingMatchday.js';
 import {isOfficialMode} from '../src/lib/sportsConfig.js';
@@ -15,6 +16,7 @@ const parse=snap=>snap.exists?JSON.parse(snap.data().value):null;
 const revision=snap=>snap.exists?(snap.data().revision||0):0;
 const publicKey=key=>PUBLIC_KEYS.includes(key)||/^awardBallots_[a-zA-Z0-9_-]+$/.test(key)||/^attendance_[a-zA-Z0-9_-]+$/.test(key);
 export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
+ const seasonService=createSeasonService({db,now});
  const storage=db.collection('mercenarios').doc('shared').collection('storage');
  const credentials=db.collection('clubCredentials');
  const missionStorage={
@@ -75,6 +77,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
  }
  function accessKey(key,s){
   if(!safeKey(key))throw error('Clave inválida.');
+  if(!s&&(key==='matches'||key==='votes'||key==='upcomingMatchday'||/^awardBallots_/.test(key)||/^attendance_/.test(key)))throw error('Ingresá para ver el detalle de los partidos.',401);
   if(publicKey(key))return;
   if(key.startsWith(MISSION_PREFIX)&&(s?.role==='admin'||(s?.role==='player'&&key.endsWith('_'+s.playerId))))return;
   throw error('No tenés acceso a ese registro.',403);
@@ -95,6 +98,16 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
    const action=req.method==='GET'?req.query?.action:body.action;
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
+   if(action==='portrait'){
+    const id=req.method==='GET'?req.query?.playerId:body.playerId;
+    if(!safeKey(id))throw error('Jugador inválido.');
+    const ref=storage.doc('playerPortrait:'+id);
+    if(req.method==='GET'){const snap=await ref.get();if(!snap.exists)throw error('Foto no disponible.',404);const {image}=snap.data();const [,type,encoded]=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image)||[];if(!encoded)throw error('Foto inválida.',404);res.setHeader('Content-Type',type);res.setHeader('Cache-Control','public, max-age=0, must-revalidate');return res.status(200).end(Buffer.from(encoded,'base64'));}
+    requirePost();requireAdmin(s);const image=body.image;
+    if(typeof image!=='string'||image.length>350000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))throw error('Usá una foto JPG, PNG o WebP comprimida.');
+    await db.runTransaction(async tx=>{const rosterRef=storage.doc('players'),snap=await tx.get(rosterRef),players=parse(snap)||[];if(!players.some(p=>p.id===id))throw error('Jugador inexistente.');tx.set(ref,{image,updatedAt:now()});tx.set(rosterRef,{value:JSON.stringify(players.map(p=>p.id===id?{...p,photoUrl:'/api/club?action=portrait&playerId='+encodeURIComponent(id)+'&v='+now()}:p)),revision:revision(snap)+1,updatedAt:now()});});return res.status(200).json({ok:true});
+   }
+   if(action==='season'){const result=await seasonService({session:s,changes:body?.changes,revision:body?.revision,method:req.method});return res.status(200).json(result);}
    if(action==='session')return res.status(200).json({session:s?{role:s.role,playerId:s.playerId||null}:null});
    if(action==='logout'){requirePost();cookie(res,null);return res.status(200).json({ok:true});}
    if(action==='login'){
@@ -191,7 +204,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
     });return res.status(200).json(result);
    }
    if(action==='get'){
-    const key=req.query.key;accessKey(key,s);const snap=await storage.doc(key).get();let value=snap.exists?snap.data().value:null;if(key.startsWith(MISSION_PREFIX)&&s?.role!=='admin'&&value)value=JSON.stringify(toPublicView(JSON.parse(value)));if(key==='magazine'&&s?.role!=='admin'&&value)value=JSON.stringify(JSON.parse(value).filter(e=>e.status==='published'));return res.status(200).json({key,value,revision:revision(snap),shared:true});
+    const key=req.query.key;accessKey(key,s);const snap=await storage.doc(key).get();let value=snap.exists?snap.data().value:null;if(key==='players'&&!s&&value)value=JSON.stringify(JSON.parse(value).map(({id,name,nickname,number,position,photoUrl})=>({id,name,nickname,number,position,photoUrl})));if(key.startsWith(MISSION_PREFIX)&&s?.role!=='admin'&&value)value=JSON.stringify(toPublicView(JSON.parse(value)));if(key==='magazine'&&s?.role!=='admin'&&value)value=JSON.stringify(JSON.parse(value).filter(e=>e.status==='published'));return res.status(200).json({key,value,revision:revision(snap),shared:true});
    }
    if(action==='list'){
     const prefix=req.query.prefix||'';

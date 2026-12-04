@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {EASY_SECRET_MISSIONS,CHECKERS,buildSquadFacts} from '../src/lib/secretMissions.js';
+import {toPublicView} from '../src/lib/secretMissionsStore.js';
+assert.equal(EASY_SECRET_MISSIONS.length,6);
+assert.ok(EASY_SECRET_MISSIONS.every(m=>m.difficulty==='facil'&&typeof CHECKERS[m.type]==='function'));
+const player=(goals=0,assists=0)=>({playerId:'p1',position:'DFC',team:'A',goals,assists});
+const match=(id,part,extras={})=>({id,date:'2026-11-0'+id,mode:'Fútbol 8',participants:[part,{playerId:'r',team:'B',position:'DC',goals:1}],...extras});
+let facts=buildSquadFacts([match('1',player(0,1))],'p1',{});
+assert.equal(CHECKERS.EASY_CONTRIBUTION(facts,0),true);assert.equal(CHECKERS.EASY_WIN_OR_ASSIST(facts,0),true);
+facts=buildSquadFacts([match('1',player())],'p1',{'1':{v:'p1'}});
+assert.equal(CHECKERS.EASY_WIN_OR_VOTE(facts,0),true);assert.equal(CHECKERS.EASY_RECOGNIZED(facts,0),true);
+facts=buildSquadFacts([match('1',player(),{awards:[{playerId:'p1',label:'Mejor pase'}]})],'p1',{});
+assert.equal(CHECKERS.EASY_RECOGNIZED(facts,0),true);
+facts=buildSquadFacts([match('1',player()),match('2',player(1))],'p1',{});
+assert.equal(CHECKERS.EASY_IMPROVEMENT(facts,1),true);assert.equal(CHECKERS.EASY_IMPROVEMENT(facts,0),false);
+const hidden=toPublicView({id:'x',status:'active',missionId:'easy01',missionVersion:'v4',missionSnapshot:{title:'secreto'}});
+assert.equal(hidden.missionId,undefined);assert.equal(hidden.missionSnapshot,undefined);
+console.log('OK: seis misiones fáciles, alternativas OR, superación sin rachas y objetivos/identificadores ocultos.');

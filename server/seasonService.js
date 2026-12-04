@@ -1,0 +1,114 @@
+import {AGE_RANGES,FORMATIONS,ROLES,validatePost,validateTeam,publicStats,nameOf} from '../src/lib/seasonPreview.js';
+import {annualWinners,galaOpen} from '../src/lib/yearEnd.js';
+import {normalizeProfile,assertRoster} from '../src/lib/playerProfile.js';
+const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+const safeId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(id);
+const empty=()=>({ballots:{},specialists:{},teams:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,rolesOpen:true,galaDeadline:'',attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
+const allowed=new Set(Object.keys(empty()));
+const privateKeys=['ballots','specialists','teams'];
+function onlyOwn(old,next,id,validate){
+ if(!next||typeof next!=='object'||Array.isArray(next))fail('Elecciones inválidas.');
+ for(const voter of new Set([...Object.keys(old||{}),...Object.keys(next)])){
+  if(voter!==id&&own(next,voter)&&!same(old?.[voter],next[voter]))fail('Solo podés cambiar tu elección.',403);
+  if(voter===id&&own(next,voter))validate(next[voter]);
+ }
+ return own(next,id)?{...old,[id]:next[id]}:Object.fromEntries(Object.entries(old||{}).filter(([k])=>k!==id));
+}
+export function applySeasonChanges(state,changes,{session,players,matches,now=Date.now()}){
+ if(!session)fail('Ingresá al club.',401);
+ if(!changes||typeof changes!=='object'||Array.isArray(changes))fail('Cambios inválidos.');
+ const admin=session.role==='admin',id=session.playerId,ids=players.map(p=>p.id),me=players.find(p=>p.id===id),next=structuredClone(state);
+ const member=()=>{if(!ids.includes(id))fail('Elegí tu perfil de jugador para participar.',403);};
+ for(const [key,value] of Object.entries(changes)){
+  if(!allowed.has(key))fail('Ese registro no se modifica desde esta pantalla.');
+  if(privateKeys.includes(key)){
+   member();if(!AGE_RANGES.includes(me.ageRange))fail('Completá tu rango de edad para votar.');
+   if(!galaOpen(state,now))fail('La gala está cerrada.',409);
+   if(!value||typeof value!=='object'||Array.isArray(value))fail('Votos inválidos.');
+   const old=state[key]||{},merged={...old};
+   for(const category of new Set([...Object.keys(old),...Object.keys(value)])){
+    // Clients see only their own choices; omitted ballots belonging to others survive.
+    const before=old[category]||{},visible=own(before,id)?{[id]:before[id]}:{};
+    const submitted=value[category]||{};if(!admin&&Object.keys(submitted).some(v=>v!==id))fail('Solo podés enviar tu elección.',403);
+    if(same(visible,submitted))continue;
+    const parts=/^(20\d{2}):([A-Za-z0-9_-]+)$/.exec(category);if(!parts)fail('Edición inválida.');
+    const [,year,kind]=parts;
+    const validate=candidate=>{
+     if(key==='teams'){validateTeam(candidate,kind,players);return;}
+     let candidates=ids;
+     if(key==='specialists'){if(!ROLES.some(([r])=>r===kind))fail('Especialidad inválida.');}
+     else if(kind==='young')candidates=players.filter(p=>p.ageRange==='18–21').map(p=>p.id);
+     else if(['goal','play'].includes(kind))candidates=state.posts.filter(p=>p.date.startsWith(year)&& (kind==='goal'?p.type==='Gol':['Gol','Asistencia','Atajada','Quite','Jugada'].includes(p.type))).map(p=>p.id);
+     else if(!['gold','coach','keeper'].includes(kind))fail('Premio inválido.');
+     if(!candidates.includes(candidate))fail('Candidato inválido.');
+    };
+    // Administrators audit all ballots but still cannot impersonate a voter.
+    merged[category]=onlyOwn(before,submitted,id,validate);
+   }
+   next[key]=merged;continue;
+  }
+  if(key==='posts'){
+   member();if(!Array.isArray(value)||value.length>2000)fail('Publicaciones inválidas.');
+   const existing=new Map(state.posts.map(p=>[p.id,p]));const submitted=new Set();
+   for(const post of value){if(!safeId(post.id)||submitted.has(post.id))fail('Publicación inválida.');submitted.add(post.id);const previous=existing.get(post.id);
+    if(!previous){validatePost(post,players,matches);if(post.authorId!==id||post.voterIds?.length)fail('Autor o votos inválidos.',403);next.posts.push({...post,authorName:nameOf(me),createdAt:new Date(now).toISOString(),voterIds:[]});continue;}
+    if(same(post,previous))continue;
+    if(!same({...post,voterIds:[]},{...previous,voterIds:[]}))fail('La publicación no se puede modificar.',403);
+    const voters=post.voterIds;if(!Array.isArray(voters)||new Set(voters).size!==voters.length||voters.some(v=>!ids.includes(v)))fail('Votos inválidos.');
+    if(previous.authorId===id)fail('No podés votar tu publicación.');
+    if(!same(voters.filter(v=>v!==id).sort(),previous.voterIds.filter(v=>v!==id).sort()))fail('Solo podés cambiar tu voto.',403);
+    next.posts=next.posts.map(p=>p.id===post.id?{...p,voterIds:voters}:p);
+   }
+   if([...existing.keys()].some(k=>!submitted.has(k)))fail('No se pueden borrar publicaciones desde esta operación.');continue;
+  }
+  if(key==='attendance'){member();next.attendance=onlyOwn(state.attendance,value,id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Asistencia inválida.');});continue;}
+  if(key==='external'&&!admin){member();if(!Array.isArray(value)||value.length!==state.external.length)fail('Solo el administrador carga partidos.',403);next.external=state.external.map(m=>{const submitted=value.find(v=>v.id===m.id);if(!submitted||!same({...m,responses:{}},{...submitted,responses:{}}))fail('Partido inválido.',403);return {...m,responses:onlyOwn(m.responses||{},submitted.responses||{},id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Respuesta inválida.');})};});continue;}
+  if(!admin)fail('Solo el administrador puede modificar ese registro.',403);
+  if(key==='honors')fail('El historial se genera al cerrar la gala; no acepta resultados enviados por el navegador.');
+  if(['awardsOpen','rolesOpen'].includes(key)){if(typeof value!=='boolean')fail('Estado inválido.');}
+  if(key==='galaDeadline'&&value!==''&&(!Number.isFinite(Date.parse(value))||typeof value!=='string'))fail('Fecha de cierre inválida.');
+  if(key==='external'){
+   if(!Array.isArray(value)||value.length>1000)fail('Partidos externos inválidos.');
+   for(const m of value){if(!safeId(m.id)||!m.opponent?.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(m.date)||!['scheduled','played'].includes(m.status))fail('Revisá el encuentro.');
+    for(const list of [m.participantIds,m.calledIds])if(!Array.isArray(list)||new Set(list).size!==list.length||list.some(v=>!ids.includes(v)))fail('Jugadores inválidos.');
+    if(m.status==='played'&&(!m.participantIds.length||![m.for,m.against].every(n=>Number.isInteger(n)&&n>=0)))fail('Resultado inválido.');
+    const prior=state.external.find(p=>p.id===m.id);if(!same(m.responses||{},prior?.responses||{}))fail('No se pueden inventar respuestas de jugadores.');
+   }
+  }
+  if(key==='editions'){if(!Array.isArray(value)||value.some(e=>!safeId(e.id)||!e.title?.trim()||!e.body?.trim()||typeof e.published!=='boolean'))fail('Edición inválida.');}
+  if(key==='assignments'){const all=[...(value?.A||[]),...(value?.B||[])];if(!Array.isArray(value?.A)||!Array.isArray(value?.B)||new Set(all).size!==all.length||all.some(v=>!ids.includes(v)))fail('Equipos inválidos.');}
+  if(key==='upcoming'&&(!value||typeof value!=='object'||!['F5','F6','F8','F9','F11','Otra'].includes(value.mode)))fail('Previa inválida.');
+  next[key]=value;
+ }
+ return next;
+}
+function enriched(state,players,matches,votes,magazine){return {...empty(),...state,players,matches,votes,editions:[...(state.editions||[]),...(magazine||[]).filter(e=>!(state.editions||[]).some(x=>x.id===e.id)).map(e=>({...e,published:e.status==='published'||e.published===true,body:e.body||'',deck:e.deck||''}))]};}
+export function projectSeason(data,session){
+ const admin=session?.role==='admin',id=session?.playerId,result=structuredClone(data);
+ const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,!galaOpen(data)?annualWinners(data,year):[]]));result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];
+ if(!admin){for(const key of privateKeys)result[key]=Object.fromEntries(Object.entries(data[key]||{}).map(([category,votes])=>[category,own(votes,id)?{[id]:votes[id]}:{}]));result.editions=result.editions.filter(e=>e.published);}
+ if(!session){const totals=publicStats(data.players,data.matches);result.players=data.players.map(p=>({id:p.id,name:p.name,nickname:p.nickname,number:p.number,position:p.position,photoUrl:p.photoUrl,publicTotals:totals.find(t=>t.id===p.id)}));result.matches=data.matches.map(m=>({id:m.id,date:m.date,mode:m.mode,teamAName:m.teamAName,teamBName:m.teamBName,scoreA:m.participants?.filter(p=>p.team==='A').reduce((s,p)=>s+(Number(p.goals)||0),0)+(m.participants?.filter(p=>p.team==='B').reduce((s,p)=>s+(Number(p.ownGoals)||0),0)||0)||0,scoreB:m.participants?.filter(p=>p.team==='B').reduce((s,p)=>s+(Number(p.goals)||0),0)+(m.participants?.filter(p=>p.team==='A').reduce((s,p)=>s+(Number(p.ownGoals)||0),0)||0)||0,participants:[],awards:[]}));result.votes={};result.posts=[];result.honors=[];result.resolvedAwards=[];result.resolvedAwardsByYear={};result.external=result.external.map(({responses,participantIds,calledIds,captainId,coachId,...m})=>m);result.upcoming={};result.attendance={};result.assignments={A:[],B:[]};}
+ return result;
+}
+export function createSeasonService({db,now=Date.now}){
+ const storage=db.collection('mercenarios').doc('shared').collection('storage');
+ const parse=s=>s.exists?JSON.parse(s.data().value):null;
+ const rev=s=>s.exists?s.data().revision||0:0;
+ return async({session,changes,revision,method})=>db.runTransaction(async tx=>{
+  const [ss,ps,ms,vs,mag]=await Promise.all(['season2026','players','matches','votes','magazine'].map(k=>tx.get(storage.doc(k))));
+  const players=parse(ps)||[],matches=parse(ms)||[],votes=parse(vs)||{},state={...empty(),...(parse(ss)||{})};
+  let requested=changes?structuredClone(changes):{};
+  if(method==='POST'){
+   if(!session)fail('Ingresá al club.',401);
+   if(revision!==rev(ss))fail('El club cambió. Recargamos los datos; intentá de nuevo.',409);
+   if(requested?.honors){if(session.role!=='admin'||galaOpen(state,now()))fail('Cerrá la gala para guardar la edición.',403);const year=Number(requested.honors.at(-1)?.year);if(!Number.isInteger(year)||year<2020||year>2099||state.honors.some(e=>e.year===year)||requested.honors.length!==state.honors.length+1)fail('Edición ya guardada o inválida.');state.honors.push({year,savedAt:new Date(now()).toISOString(),awards:annualWinners(enriched(state,players,matches,votes,parse(mag)),year)});requested={...requested};delete requested.honors;}
+   const next=applySeasonChanges(state,requested,{session,players,matches,now:now()});
+   if(Buffer.byteLength(JSON.stringify(next),'utf8')>850000)fail('La edición llegó al límite de tamaño. Archivá el contenido antes de agregar más.');
+   tx.set(storage.doc('season2026'),{value:JSON.stringify(next),revision:rev(ss)+1,updatedAt:now()});
+   return {data:projectSeason(enriched(next,players,matches,votes,parse(mag)),session),revision:rev(ss)+1};
+  }
+  return {data:projectSeason(enriched(state,players,matches,votes,parse(mag)),session),revision:rev(ss)};
+ });
+}

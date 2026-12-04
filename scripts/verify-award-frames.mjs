@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {awardFrame} from '../src/lib/awardFrames.js';
+test('distinct main prizes and each team format receive distinct frame colors',()=>{const keys=['gold','young','keeper','coach','goal','play','goals','assists','pj'];assert.equal(new Set(keys.map(key=>awardFrame({key})['--award-light'])).size,keys.length);assert.equal(new Set(['F5','F6','F8','F11'].map(key=>awardFrame({key,team:true})['--award-light'])).size,4);assert.deepEqual(awardFrame(),{});assert.ok(awardFrame({key:'penales'})['--award-light']);});

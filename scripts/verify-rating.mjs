@@ -1,7 +1,7 @@
 // Pruebas verificables del Puntaje con coeficientes por posición (v3.3).
 // Se ejecutan con: node scripts/verify-rating.mjs
 import assert from "node:assert/strict";
-import { computeMatchRating, RATING_CONFIG } from "../src/lib/rating.js";
+import { computeMatchRating, RATING_CONFIG, progressiveRating } from "../src/lib/rating.js";
 import { OFFICIAL_MARKET_MODES } from "../src/lib/marketValue.js";
 
 function participant(playerId, position, team, extra = {}) {
@@ -34,8 +34,8 @@ check("un gol de un DFC aporta más puntos de Puntaje que un gol de un DC", () =
   const rDc = computeMatchRating(m, "dc", {});
   // Base 6 + gol: DFC = 6 + 1*1*2 = 8; DC = 6 + 1*1*1 = 7 (sin victoria porque están 1-1... en este
   // caso son equipos distintos con 1 gol cada uno: empate, ninguno de los dos suma WIN_INC).
-  assert.equal(rDfc.rating, 6 + 1 * RATING_CONFIG.GOAL_INC * 2, `rating DFC esperado 8, dio ${rDfc.rating}`);
-  assert.equal(rDc.rating, 6 + 1 * RATING_CONFIG.GOAL_INC * 1, `rating DC esperado 7, dio ${rDc.rating}`);
+  assert.equal(rDfc.rating, progressiveRating(RATING_CONFIG.GOAL_INC * 2), `rating DFC esperado 8, dio ${rDfc.rating}`);
+  assert.equal(rDc.rating, progressiveRating(RATING_CONFIG.GOAL_INC), `rating DC esperado 7, dio ${rDc.rating}`);
   assert.ok(rDfc.rating > rDc.rating, `esperado DFC (${rDfc.rating}) > DC (${rDc.rating})`);
 });
 
@@ -47,7 +47,7 @@ check("una asistencia de un DFC aplica el coeficiente ×1,5 sobre los 0,6 puntos
     participant("rival", "DC", "B"),
   ]);
   const r = computeMatchRating(m, "dfc", {});
-  const expected = 6 + 1 * RATING_CONFIG.ASSIST_INC * 1.5 + RATING_CONFIG.WIN_INC + RATING_CONFIG.CLEAN_SHEET_INC; // ganó 1-0 sin goles en contra: además suma valla invicta (es DEF)
+  const expected = progressiveRating(RATING_CONFIG.ASSIST_INC * 1.5 + RATING_CONFIG.WIN_INC + RATING_CONFIG.CLEAN_SHEET_INC); // ganó 1-0 sin goles en contra: además suma valla invicta (es DEF)
   assert.ok(Math.abs(r.rating - expected) < 1e-9, `esperado ${expected}, dio ${r.rating}`);
 });
 

@@ -50,13 +50,13 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
    next[key]=merged;continue;
   }
   if(key==='posts'){
-   member();if(!Array.isArray(value)||value.length>2000)fail('Publicaciones inválidas.');
+   if(!admin)member();if(!Array.isArray(value)||value.length>2000)fail('Publicaciones inválidas.');
    const existing=new Map(state.posts.map(p=>[p.id,p]));const submitted=new Set();
    for(const post of value){if(!safeId(post.id)||submitted.has(post.id))fail('Publicación inválida.');submitted.add(post.id);const previous=existing.get(post.id);
-    if(!previous){validatePost(post,players,matches);if(post.authorId!==id||post.voterIds?.length)fail('Autor o votos inválidos.',403);next.posts.push({...post,authorName:nameOf(me),createdAt:new Date(now).toISOString(),voterIds:[]});continue;}
+    if(!previous){validatePost(post,players,matches);if((admin?(post.type!=='Frase'||post.authorId!=null):post.authorId!==id)||post.voterIds?.length)fail('Autor o votos inválidos.',403);next.posts.push({...post,authorId:admin?'club_admin':id,authorName:admin?'Administrador':nameOf(me),createdAt:new Date(now).toISOString(),voterIds:[]});continue;}
     if(same(post,previous))continue;
     if(!same({...post,voterIds:[]},{...previous,voterIds:[]}))fail('La publicación no se puede modificar.',403);
-    const voters=post.voterIds;if(!Array.isArray(voters)||new Set(voters).size!==voters.length||voters.some(v=>!ids.includes(v)))fail('Votos inválidos.');
+    member();const voters=post.voterIds;if(!Array.isArray(voters)||new Set(voters).size!==voters.length||voters.some(v=>!ids.includes(v)))fail('Votos inválidos.');
     if(previous.authorId===id)fail('No podés votar tu publicación.');
     if(!same(voters.filter(v=>v!==id).sort(),previous.voterIds.filter(v=>v!==id).sort()))fail('Solo podés cambiar tu voto.',403);
     next.posts=next.posts.map(p=>p.id===post.id?{...p,voterIds:voters}:p);

@@ -40,7 +40,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
      let candidates=ids;
      if(key==='specialists'){if(!ROLES.some(([r])=>r===kind))fail('Especialidad inválida.');}
      else if(kind==='young')candidates=players.filter(p=>p.ageRange==='18–21').map(p=>p.id);
-     else if(['goal','play'].includes(kind))candidates=state.posts.filter(p=>p.date.startsWith(year)&& (kind==='goal'?p.type==='Gol':['Gol','Asistencia','Atajada','Quite','Jugada'].includes(p.type))).map(p=>p.id);
+     else if(['goal','play'].includes(kind))candidates=state.posts.filter(p=>(String(p.date||'').startsWith(year+'-')||p.date===''&&p.year===Number(year))&& (kind==='goal'?p.type==='Gol':['Gol','Asistencia','Atajada','Quite','Jugada'].includes(p.type))).map(p=>p.id);
      else if(!['gold','coach','keeper'].includes(kind))fail('Premio inválido.');
      if(!candidates.includes(candidate))fail('Candidato inválido.');
     };
@@ -53,7 +53,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
    if(!admin)member();if(!Array.isArray(value)||value.length>2000)fail('Publicaciones inválidas.');
    const existing=new Map(state.posts.map(p=>[p.id,p]));const submitted=new Set();
    for(const post of value){if(!safeId(post.id)||submitted.has(post.id))fail('Publicación inválida.');submitted.add(post.id);const previous=existing.get(post.id);
-    if(!previous){validatePost(post,players,matches);if((admin?(post.type!=='Frase'||post.authorId!=null):post.authorId!==id)||post.voterIds?.length)fail('Autor o votos inválidos.',403);next.posts.push({...post,authorId:admin?'club_admin':id,authorName:admin?'Administrador':nameOf(me),createdAt:new Date(now).toISOString(),voterIds:[]});continue;}
+    if(!previous){validatePost(post,players,matches);if(!admin&&(post.date===''||post.protagonistName))fail('Solo el administrador puede agregar nominaciones sin fecha o nombres externos.',403);if((admin?(!['Frase','Gol'].includes(post.type)||post.authorId!=null):post.authorId!==id)||post.voterIds?.length)fail('Autor o votos inválidos.',403);next.posts.push({...post,authorId:admin?'club_admin':id,authorName:admin?'Administrador':nameOf(me),createdAt:new Date(now).toISOString(),voterIds:[]});continue;}
     if(same(post,previous))continue;
     if(!same({...post,voterIds:[]},{...previous,voterIds:[]}))fail('La publicación no se puede modificar.',403);
     member();const voters=post.voterIds;if(!Array.isArray(voters)||new Set(voters).size!==voters.length||voters.some(v=>!ids.includes(v)))fail('Votos inválidos.');

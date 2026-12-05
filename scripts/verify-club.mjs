@@ -125,3 +125,18 @@ test('only administrator can save/import profiles; public storage endpoints neve
  assert.equal(result.code,200);assert.equal(result.body.saved,1);assert.deepEqual(result.body.missing,['Inexistente']);
  assert.equal((await request(handler,'playerDescription',{playerId:'p2'},'p1','GET')).body.profile.description,profile.description);
 });
+
+test('admin publishes goal nominations with real publisher identity and members can vote undated entries',async()=>{
+ const {applySeasonChanges}=await import('../server/seasonService.js');
+ const state={ballots:{},specialists:{},teams:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true};
+ const people=roster.map(p=>({...p,ageRange:'+30'}));
+ const post={id:'goal1',title:'Gol candidato',description:'Un gol de volea',type:'Gol',mode:'F5',date:'',year:2026,teams:'Sin equipos indicados',protagonistIds:[],protagonistName:'Invitado',authorId:null,voterIds:[]};
+ const args={session:{role:'admin'},players:people,matches:[],now:1000000};
+ const next=applySeasonChanges(state,{posts:[post]},args);
+ assert.equal(next.posts[0].authorId,'club_admin');assert.equal(next.posts[0].date,'');
+ assert.throws(()=>applySeasonChanges(state,{posts:[{...post,authorId:'p1'}]},args));
+ assert.throws(()=>applySeasonChanges(state,{posts:[{...post,authorId:'p1'}]},{...args,session:{role:'player',playerId:'p1'}}));
+ assert.throws(()=>applySeasonChanges(state,{posts:[{...post,voterIds:['p1']}]},args));
+ const voted=applySeasonChanges(next,{ballots:{'2026:goal':{p1:'goal1'}}},{...args,session:{role:'player',playerId:'p1'}});
+ assert.equal(voted.ballots['2026:goal'].p1,'goal1');
+});

@@ -55,6 +55,12 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
    for(const post of value){if(!safeId(post.id)||submitted.has(post.id))fail('Publicación inválida.');submitted.add(post.id);const previous=existing.get(post.id);
     if(!previous){validatePost(post,players,matches);if(!admin&&(post.date===''||post.protagonistName))fail('Solo el administrador puede agregar nominaciones sin fecha o nombres externos.',403);if((admin?(!['Frase','Gol'].includes(post.type)||post.authorId!=null):post.authorId!==id)||post.voterIds?.length)fail('Autor o votos inválidos.',403);next.posts.push({...post,authorId:admin?'club_admin':id,authorName:admin?'Administrador':nameOf(me),createdAt:new Date(now).toISOString(),voterIds:[]});continue;}
     if(same(post,previous))continue;
+    if(admin&&same(post.voterIds,previous.voterIds)&&post.authorId===previous.authorId&&post.authorName===previous.authorName&&post.createdAt===previous.createdAt&&same(post.protagonistIds,previous.protagonistIds)&&post.protagonistName===previous.protagonistName&&post.type===previous.type&&post.mode===previous.mode&&post.matchId===previous.matchId){
+     validatePost(post,players,matches);
+     const permitted=['date','year','title','description','teams','link'];
+     if(Object.keys({...post,...previous}).some(k=>!permitted.includes(k)&&!same(post[k],previous[k])))fail('Solo se puede corregir el texto y la fecha.',403);
+     next.posts=next.posts.map(p=>p.id===post.id?post:p);continue;
+    }
     if(!same({...post,voterIds:[]},{...previous,voterIds:[]}))fail('La publicación no se puede modificar.',403);
     member();const voters=post.voterIds;if(!Array.isArray(voters)||new Set(voters).size!==voters.length||voters.some(v=>!ids.includes(v)))fail('Votos inválidos.');
     if(previous.authorId===id)fail('No podés votar tu publicación.');

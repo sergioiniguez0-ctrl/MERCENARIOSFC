@@ -1,6 +1,6 @@
 import {publicStats,privateStats,leaders,ROLES,FORMATIONS,keyFor,nameOf,eligibleYoung} from './seasonPreview.js';
 export const EDITION=2026;
-export const inYear=(rows,year=EDITION)=>rows.filter(x=>String(x.date||'').startsWith(`${year}-`));
+export const inYear=(rows,year=EDITION)=>rows.filter(x=>(String(x.date||'').startsWith(`${year}-`)||x.date===''&&x.year===Number(year)));
 export function galaOpen(data,now=Date.now()){return data.awardsOpen!==false&&(!data.galaDeadline||now<Date.parse(data.galaDeadline));}
 export function yearSummary(data,year=EDITION){const matches=inYear(data.matches,year),stats=publicStats(data.players,matches);return {matches,stats,external:inYear(data.external,year).filter(m=>m.status==='played'),posts:inYear(data.posts,year),editions:inYear(data.editions,year).filter(e=>e.published),goals:stats.reduce((s,p)=>s+p.goals,0),assists:stats.reduce((s,p)=>s+p.assists,0),active:stats.filter(p=>p.pj>0).length};}
 export function personalYear(data,id,year=EDITION){const summary=yearSummary(data,year),row=privateStats(data.players,summary.matches,data.votes).find(p=>p.id===id);const best=row?.history.reduce((best,m)=>!best||m.performance.rating>best.performance.rating?m:best,null);return {...row,best,external:summary.external.filter(m=>m.participantIds.includes(id)).length};}

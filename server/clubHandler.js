@@ -98,6 +98,46 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
    const action=req.method==='GET'?req.query?.action:body.action;
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
+   if(action==='importPlayerDescriptions'){
+    requirePost();requireAdmin(s);
+    if(!Array.isArray(body.profiles)||body.profiles.length>50)throw error('Lista de perfiles inválida.');
+    const roster=parse(await storage.doc('players').get())||[];
+    const normalize=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+    const aliases={'lee son':'lee',zica:'zicario','cris brat':'cris prat',seba:'sebas','sebas manu':'sebas',facu:'faku'};
+    const key=name=>aliases[normalize(name)]||normalize(name);
+    const incoming={},missing=[];
+    for(const item of body.profiles){
+     const matches=roster.filter(p=>key(p.name)===key(item.name));
+     if(matches.length!==1){missing.push(item.name);continue;}
+     const description=String(item.description||'').trim(),style=String(item.style||'').trim();
+     const count=description.split(/\s+/).filter(Boolean).length;
+     if(count<75||count>85||description.length>1800||!style||style.length>120)throw error('Perfil inválido: '+item.name);
+     incoming[matches[0].id]={description,style};
+    }
+    const ref=storage.doc('playerDescriptions');
+    await db.runTransaction(async tx=>{const snap=await tx.get(ref);tx.set(ref,{value:JSON.stringify({...parse(snap),...incoming}),revision:revision(snap)+1,updatedAt:now()});});
+    return res.status(200).json({saved:Object.keys(incoming).length,missing});
+   }
+   if(action==='playerDescription'){
+    if(!s)throw error('Ingresá para ver el perfil futbolístico.',401);
+    const id=req.method==='GET'?req.query?.playerId:body.playerId;
+    if(!safeKey(id))throw error('Jugador inválido.');
+    const players=parse(await storage.doc('players').get())||[];
+    if(!players.some(p=>p.id===id))throw error('Jugador inexistente.',404);
+    const ref=storage.doc('playerDescriptions');
+    if(req.method==='GET'){
+     const profiles=parse(await ref.get())||{};
+     return res.status(200).json({playerId:id,profile:profiles[id]||null});
+    }
+    requireAdmin(s);
+    const profile=body.profile;
+    if(!profile||typeof profile.description!=='string'||typeof profile.style!=='string')throw error('Perfil inválido.');
+    const description=profile.description.trim(),style=profile.style.trim();
+    const count=description.split(/\s+/).filter(Boolean).length;
+    if(count<75||count>85||description.length>1800||!style||style.length>120)throw error('Usá entre 75 y 85 palabras y un estilo de hasta 120 caracteres.');
+    await db.runTransaction(async tx=>{const snap=await tx.get(ref),profiles=parse(snap)||{};tx.set(ref,{value:JSON.stringify({...profiles,[id]:{description,style}}),revision:revision(snap)+1,updatedAt:now()});});
+    return res.status(200).json({playerId:id,profile:{description,style}});
+   }
    if(action==='portrait'){
     const id=req.method==='GET'?req.query?.playerId:body.playerId;
     if(!safeKey(id))throw error('Jugador inválido.');

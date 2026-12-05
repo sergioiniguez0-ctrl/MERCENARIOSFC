@@ -10,3 +10,9 @@ test('all-mode moments accept unregistered games but reject invalid dates, URLs 
 test('post votes toggle once per user and prohibit self votes without changing stats',()=>{const post={authorId:'p0',voterIds:[]};const voted=togglePostVote(post,'p1');assert.deepEqual(voted.voterIds,['p1']);assert.deepEqual(togglePostVote(voted,'p1').voterIds,[]);assert.throws(()=>togglePostVote(post,'p0'));assert.deepEqual(post.voterIds,[]);});
 test('external records count finals and unbeaten form separately from scheduled games',()=>{const rows=[{id:'1',date:'2026-11-01',status:'played',for:0,against:1},{id:'2',date:'2026-11-02',status:'played',for:2,against:0},{id:'3',date:'2026-11-03',status:'played',for:1,against:1},{id:'4',date:'2026-12-04',status:'scheduled',for:0,against:0}];assert.deepEqual(externalSummary(rows),{played:3,wins:1,draws:1,losses:1,streak:2,recent:['E','G','P']});});
 test('tied ballots are explicit and seeding does not assign specific ages',()=>{assert.deepEqual(leaders({p0:'p1',p1:'p0'}).ids,['p1','p0']);const seeded=seedSeason(players,[base]);assert.ok(seeded.players.every(p=>p.ageRange===''));assert.ok(seeded.external.length);assert.equal(seeded.posts[0].mode,'F5');});
+
+test('undated nominations retain edition, support an external name, and validate year',()=>{
+ const p={title:'Volea',description:'Desde mitad de cancha',type:'Gol',date:'',year:2026,mode:'F5',teams:'Equipos no indicados',protagonistIds:[],protagonistName:'Invitado',matchId:''};
+ assert.doesNotThrow(()=>validatePost(p,players,[]));
+ for(const patch of [{year:undefined},{year:2099},{year:2026.5},{matchId:'m'},{protagonistName:''}])assert.throws(()=>validatePost({...p,...patch},players,[]));
+});

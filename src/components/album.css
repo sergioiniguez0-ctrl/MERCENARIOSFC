@@ -65,3 +65,10 @@
 @media(max-width:540px){.player-album .pa-card-footer{gap:4px;padding:5px 3px;min-height:36px}.player-album .pa-card-footer>b{font-size:12px;letter-spacing:0}.player-album .pa-card-footer>span{font-size:11px}}
 
 .pa-player-description{margin:20px 0;padding:18px;border:1px solid #526f43;border-radius:12px;background:#122a1d;color:#eef2df;text-align:left}.pa-player-description h3{margin:0 0 10px;color:#b8ef7a;font-size:1.15rem}.pa-player-description p{font-family:Arial,Helvetica,sans-serif;font-size:1rem;line-height:1.7;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}.pa-player-style{padding-top:10px;border-top:1px solid #40563c}.pa-player-style strong{color:#b8ef7a}
+
+/* Keep the private profile in view when opening a player on phone or desktop. */
+.pa-detail.front .pa-detail-head{flex-direction:row;text-align:left;padding-top:8px;align-items:center;gap:18px}
+.pa-detail.front .pa-detail-head>img{width:96px;max-width:28%;aspect-ratio:3/4;flex-shrink:0;transform:none}
+.pa-detail.front .pa-detail-head h2{font-size:28px!important}
+.pa-detail .pa-player-description{margin:16px 0}
+@media(max-width:540px){.pa-detail.front .pa-detail-head{gap:12px}.pa-detail.front .pa-detail-head>img{width:76px}.pa-detail.front .pa-detail-head h2{font-size:24px!important}.pa-detail .pa-player-description{padding:14px}.pa-detail .pa-player-description p{font-size:15px;line-height:1.6}}

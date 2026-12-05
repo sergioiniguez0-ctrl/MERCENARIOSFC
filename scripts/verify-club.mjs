@@ -140,3 +140,12 @@ test('admin publishes goal nominations with real publisher identity and members 
  const voted=applySeasonChanges(next,{ballots:{'2026:goal':{p1:'goal1'}}},{...args,session:{role:'player',playerId:'p1'}});
  assert.equal(voted.ballots['2026:goal'].p1,'goal1');
 });
+
+test('admin corrections preserve nomination ID, author, category and all votes',async()=>{
+ const {applySeasonChanges}=await import('../server/seasonService.js');
+ const p={id:'goal1',title:'Gol',description:'Un taco',date:'2026-12-05',mode:'F5',type:'Gol',matchId:'',teams:'A vs B',protagonistIds:['p1'],authorId:'club_admin',authorName:'Administrador',createdAt:'2026-12-05T00:00:00Z',voterIds:['p2']};
+ const state={posts:[p]},args={session:{role:'admin'},players:roster,matches:[]};
+ const next=applySeasonChanges(state,{posts:[{...p,date:'2026-12-04'}]},args);assert.equal(next.posts[0].date,'2026-12-04');assert.deepEqual(next.posts[0].voterIds,['p2']);
+ for(const patch of [{authorId:'p1'},{protagonistIds:['p2']},{type:'Frase'},{voterIds:[]}])assert.throws(()=>applySeasonChanges(state,{posts:[{...p,date:'2026-12-04',...patch}]},args));
+ assert.throws(()=>applySeasonChanges(state,{posts:[{...p,date:'2026-12-04'}]},{...args,session:{role:'player',playerId:'p1'}}));
+});

@@ -10,3 +10,11 @@ test('annual public summary excludes other seasons and informal goals',()=>{cons
 test('closed results retain ties, validate youth, and use current season totals',()=>{const a=annualWinners({...data(),awardsOpen:false});assert.deepEqual(a.find(x=>x.key==='gold').ids,['p1','p0']);assert.equal(a.find(x=>x.key==='gold').tied,true);assert.deepEqual(a.find(x=>x.key==='young').ids,['p0']);assert.equal(a.find(x=>x.key==='goals').count,2);assert.deepEqual(a.find(x=>x.key==='penales').ids,['p2']);});
 test('team awards reject duplicate teams and preserve position-level ties',()=>{const a=annualWinners({...data(),awardsOpen:false}).find(x=>x.key==='F5');assert.equal(a.count,2);assert.equal(a.names.length,5);assert.equal(a.names[0],'Player 0 / Player 1');});
 test('personal best excludes other years and counts external appearances separately',()=>{const p=personalYear(data(),'p0');assert.equal(p.pj,1);assert.equal(p.best.id,'m1');assert.equal(p.external,1);});
+
+test('undated goals appear only in their edition and can win without invented match dates',async()=>{
+ const {inYear,annualWinners}=await import('../src/lib/yearEnd.js');
+ const post={id:'undated',title:'Volea invitado',type:'Gol',date:'',year:2026};
+ assert.equal(inYear([post],2026).length,1);assert.equal(inYear([post],2025).length,0);
+ const d={players:[],matches:[],external:[],editions:[],posts:[post],awardsOpen:false,ballots:{'2026:goal':{v:'undated'}},specialists:{},teams:{}};
+ assert.deepEqual(annualWinners(d,2026).find(a=>a.key==='goal').names,['Volea invitado']);
+});

@@ -99,3 +99,29 @@ test('new season endpoints do not replace match or roster documents',async()=>{c
 test('portrait replacement is admin only and lives outside the roster document',async()=>{const {handler,db}=await fixture();const image='data:image/jpeg;base64,'+Buffer.from('test-fixture-not-a-real-image').toString('base64');assert.equal((await request(handler,'portrait',{playerId:'p1',image},'p1')).code,403);assert.equal((await request(handler,'portrait',{playerId:'p1',image:'data:image/svg+xml;base64,PHN2Zz4='},'admin')).code,400);assert.equal((await request(handler,'portrait',{playerId:'p1',image},'admin')).code,200);const roster=JSON.parse(db.docs.get('mercenarios/shared/storage/players').value);assert.match(roster[0].photoUrl,/action=portrait/);assert.ok(!JSON.stringify(roster).includes('base64'));assert.equal(db.docs.get('mercenarios/shared/storage/playerPortrait:p1').image,image);});
 test('gala teams reject duplicates and preserve the other voters choices',async()=>{const {handler}=await fixture();await request(handler,'profile',{profile:{ageRange:'18–21'}},'p1');assert.equal((await request(handler,'season',{changes:{teams:{'2026:F5':{p1:['p1','p1','p2','p3','p2']}}},revision:0},'p1')).code,400);});
 test('archiving derives awards on server and survives transaction retries',async()=>{const {handler,db}=await fixture();await request(handler,'profile',{profile:{ageRange:'18–21'}},'p1');await request(handler,'season',{changes:{ballots:{'2026:gold':{p1:'p2'}}},revision:0},'p1');await request(handler,'season',{changes:{awardsOpen:false},revision:1},'admin');const transact=db.runTransaction.bind(db);db.runTransaction=fn=>transact(async tx=>{await fn({...tx,set:()=>{}});return fn(tx);});const saved=await request(handler,'season',{changes:{honors:[{year:2026,awards:[{key:'gold',ids:['p3']}]}]},revision:2},'admin');assert.equal(saved.code,200);assert.deepEqual(saved.body.data.honors[0].awards.find(a=>a.key==='gold').ids,['p2']);assert.equal((await request(handler,'season',{changes:{honors:[...saved.body.data.honors,{year:2026}]},revision:3},'admin')).code,400);});
+
+test('football descriptions require a current member or administrator session',async()=>{
+ const {handler,db}=await fixture();store(db,'players',[{...roster[0],name:'Sergio'},{...roster[1],name:'Nacho'}]);store(db,'playerDescriptions',{p1:{description:'Perfil privado de prueba',style:'Asociativo'}});
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1'},null,'GET')).code,401);
+ for(const who of ['p1','admin']){
+  const result=await request(handler,'playerDescription',{playerId:'p1'},who,'GET');assert.equal(result.code,200);assert.equal(result.body.profile.description,'Perfil privado de prueba');assert.equal(result.headers['Cache-Control'],'no-store');
+ }
+ assert.equal((await request(handler,'playerDescription',{playerId:'p2'},'p1','GET')).body.profile,null);
+ assert.equal((await request(handler,'playerDescription',{playerId:'missing'},'p1','GET')).code,404);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1'},'p1')).code,403);
+ await db.collection('clubCredentials').doc('p1').set({version:2});
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1'},'p1','GET')).code,401);
+});
+
+test('only administrator can save/import profiles; public storage endpoints never expose them',async()=>{
+ const {handler,db}=await fixture();const profile={description:Array(80).fill('prueba').join(' '),style:'Estilo de prueba'};
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile},'p1')).code,403);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile},'admin')).code,200);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile:{...profile,description:'Corto'}},'admin')).code,400);
+ for(const who of [null,'p1'])assert.equal((await request(handler,'get',{key:'playerDescriptions'},who,'GET')).code,403);
+ assert.equal((await request(handler,'list',{prefix:''},null,'GET')).code,403);
+ assert.equal((await request(handler,'importPlayerDescriptions',{profiles:[]},'p1')).code,403);
+ const result=await request(handler,'importPlayerDescriptions',{profiles:[{name:'Dos',...profile},{name:'Inexistente',...profile}]},'admin');
+ assert.equal(result.code,200);assert.equal(result.body.saved,1);assert.deepEqual(result.body.missing,['Inexistente']);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p2'},'p1','GET')).body.profile.description,profile.description);
+});

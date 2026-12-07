@@ -1,0 +1,8 @@
+export const LINEUP_FORMATIONS={F5:[[1,2,1,1],[1,1,2,1]],F6:[[1,2,2,1],[1,1,3,1]],F8:[[1,3,2,2],[1,2,3,2],[1,3,3,1]],F11:[[1,4,3,3],[1,4,4,2],[1,3,5,2]]};
+export function lineupSlots(rows){return rows.flatMap((count,row)=>Array.from({length:count},(_,column)=>({id:`${row}:${column}`,row,column,count,role:row===0?'ARQ':row===1?(count>=3&&(column===0||column===count-1)?'LAT':'DFC'):row===rows.length-1?(count>=3&&column!==Math.floor(count/2)?'EXT':'DC'):'VOL'})));}
+const groups={ARQ:['ARQ'],DFC:['DFC','DEF','LAT'],LAT:['LAT','DFC','DEF','EXT'],VOL:['VOL','MC','MCD','MCO','VOD','VOF','MED'],EXT:['EXT','DC','DEL','LAT','VOF','MCO'],DC:['DC','DEL','EXT']};
+export function positionFit(player,role){const fits=groups[role]||[];return (fits.includes(player.position)?2:0)+(fits.includes(player.secondaryPosition)?1:0);}
+export function recommendPlayers(players,role){return [...players].sort((a,b)=>positionFit(b,role)-positionFit(a,role)||a.name.localeCompare(b.name,'es'));}
+// Every player is eligible everywhere. Reassigning removes their previous slot.
+export function assignLineup(teams,side,slot,playerId){const next={A:{...teams.A},B:{...teams.B}};if(playerId)for(const s of ['A','B'])for(const [key,id] of Object.entries(next[s]))if(id===playerId)delete next[s][key];if(playerId)next[side][slot]=playerId;else delete next[side][slot];return next;}
+export function suggestLineup(players,slots,teams,side){let next={A:{...teams.A},B:{...teams.B}};const used=new Set(Object.values(next.A).concat(Object.values(next.B)));for(const slot of slots){if(next[side][slot.id])continue;const player=recommendPlayers(players.filter(p=>!used.has(p.id)),slot.role)[0];if(player){next[side][slot.id]=player.id;used.add(player.id);}}return next;}

@@ -75,3 +75,22 @@
 
 .pa-player-menu{margin:16px 0;border:1px solid #526f43;border-radius:10px;padding:12px;background:#11291d;color:#edf4df}.pa-player-menu summary{cursor:pointer;font-weight:700}.pa-player-menu button{margin-top:12px;border:1px solid #b8ef7a;border-radius:8px;padding:10px 14px;background:#b8ef7a;color:#122219;font-weight:700}
 .pa-image-overlay{position:fixed;inset:0;z-index:1000;background:#000e;display:flex;align-items:center;justify-content:center;padding:16px}.pa-image-viewer{width:min(1100px,100%);max-height:96dvh;display:flex;flex-direction:column;background:#0c1912;border:1px solid #557345;border-radius:14px;overflow:hidden;color:#edf4df}.pa-image-viewer header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;flex-shrink:0}.pa-image-viewer h2{font-size:18px!important;margin:0!important;color:#edf4df}.pa-image-viewer header>div{display:flex;flex-wrap:wrap;gap:8px}.pa-image-viewer button{padding:10px 12px;border:1px solid #9cc276;border-radius:8px;background:#193322;color:#e8f3db;font-weight:700;cursor:pointer}.pa-image-viewer button:focus-visible{outline:3px solid #b8ef7a;outline-offset:2px}.pa-image-stage{overflow:auto;max-height:82dvh;text-align:center;overscroll-behavior:contain;background:#060d09}.pa-image-stage img{display:block;width:auto;height:auto;max-width:100%;max-height:80dvh;object-fit:contain;margin:auto}.pa-image-stage.zoomed img{max-width:none;max-height:none;height:150dvh;width:auto}.pa-image-stage p{padding:30px}@media(max-width:540px){.pa-image-overlay{padding:6px}.pa-image-viewer header{align-items:flex-start;flex-direction:column}.pa-image-viewer h2{font-size:16px!important}.pa-image-stage{max-height:76dvh}.pa-image-stage img{max-height:74dvh}}
+
+/* Collection tier always owns the outer frame; awards keep their own medal. */
+.player-album .pa-sticker[data-level]{--tier-light:#e1a271;--tier-deep:#774127;border:2px solid var(--tier-light);border-radius:5px 15px 5px 15px;padding:5px;background:linear-gradient(135deg,var(--tier-light),var(--tier-deep) 30%,var(--tier-light) 52%,var(--tier-deep) 80%,var(--tier-light));box-shadow:0 0 0 1px var(--tier-deep),0 7px 15px #0008}
+.player-album .pa-sticker[data-level=silver]{--tier-light:#e6edf4;--tier-deep:#738393}
+.player-album .pa-sticker[data-level=gold]{--tier-light:#ffe497;--tier-deep:#a87317}
+.player-album .pa-sticker[data-level=legendary]{--tier-light:#fff4ad;--tier-deep:#cc951e;box-shadow:0 0 0 2px #fff4ad,0 0 17px #ffd35499,0 8px 22px #0009;animation:pa-legend-glow 3s ease-in-out infinite}
+.player-album .pa-sticker[data-level=legendary]:after{content:'';position:absolute;inset:0;pointer-events:none;border:3px solid transparent;border-image:linear-gradient(120deg,#fff9b4,#b8f4ff,#ffbcf0,#ffe399) 1;background:linear-gradient(115deg,transparent 35%,#fff5 49%,transparent 63%);background-size:250% 100%;animation:pa-legend-shine 5s linear infinite}
+.player-album .pa-sticker[data-level] .pa-card-footer{border-top-color:var(--tier-light)}
+.player-album .pa-sticker[data-level] .pa-card-footer>span{background:var(--tier-light);color:#112318}
+.player-album .pa-sticker[data-level] .pa-portrait{border-color:var(--tier-deep)}
+.pa-collection-value{position:absolute;right:4px;top:6px;z-index:3;min-width:32px;padding:4px;background:#061b13ed;border:2px solid var(--tier-light);border-radius:2px 8px 2px 8px;color:var(--tier-light);font:bold 24px/1 Arial,sans-serif;text-align:center;text-shadow:0 2px 2px #000}
+.player-album .pa-sticker[data-level]:before{display:none}
+.pa-value-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;max-height:420px;overflow:auto;padding:8px}
+.pa-value-editor label{display:flex;justify-content:space-between;align-items:center;gap:8px}.pa-value-editor input{width:75px!important}
+.pa-level-guide{color:#c7d8b6;font:14px/1.6 Arial,sans-serif}.pa-detail-value{border:1px solid #af9955;border-radius:8px;padding:12px;color:#ffe49a}.pa-detail-value strong{font-size:24px}
+@keyframes pa-legend-glow{50%{box-shadow:0 0 0 2px #fff4ad,0 0 25px #ffd354cc,0 8px 22px #0009}}
+@keyframes pa-legend-shine{from{background-position:150% 0}to{background-position:-150% 0}}
+@media(max-width:540px){.pa-collection-value{font-size:17px;min-width:25px;padding:3px;right:2px;top:3px}.player-album .pa-sticker[data-level]{padding:3px}}
+@media(prefers-reduced-motion:reduce){.player-album .pa-sticker[data-level=legendary],.player-album .pa-sticker[data-level=legendary]:after{animation:none}}

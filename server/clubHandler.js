@@ -1,3 +1,4 @@
+import {stickerLevel,validateStickerValue} from '../src/lib/stickerLevels.js';
 import {createSeasonService} from './seasonService.js';
 import {assignMissionIfNeeded,evaluateAssignment,toPublicView} from '../src/lib/secretMissionsStore.js';
 import {draftAsShellMatch} from '../src/lib/upcomingMatchday.js';
@@ -98,6 +99,33 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
    const action=req.method==='GET'?req.query?.action:body.action;
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
+   if(action==='stickerValues'){
+    const ref=storage.doc('stickerValues');
+    if(req.method==='GET'){
+     const values=parse(await ref.get())||{},matches=parse(await storage.doc('matches').get())||[];
+     const ratings={};
+     for(const [id,value] of Object.entries(values)){
+      const pj=matches.filter(m=>isOfficialMode(m.mode)&&m.participants?.some(p=>p.playerId===id)).length;
+      ratings[id]={value,pj,...stickerLevel(value,pj)};
+     }
+     return res.status(200).json({ratings});
+    }
+    requirePost();requireAdmin(s);
+    if(!Array.isArray(body.ratings)||!body.ratings.length||body.ratings.length>50)throw error('Lista de valoraciones inválida.');
+    const roster=parse(await storage.doc('players').get())||[];
+    const normalize=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+    const aliases={'lee son':'lee','cris brat':'cris prat'};
+    const key=n=>aliases[normalize(n)]||normalize(n);
+    const incoming={};
+    for(const item of body.ratings){
+     const found=roster.filter(p=>item.playerId?p.id===item.playerId:key(p.name)===key(item.name));
+     if(found.length!==1)throw error('No se pudo identificar al jugador: '+String(item.name||item.playerId));
+     if(Object.hasOwn(incoming,found[0].id))throw error('Jugador repetido.');
+     incoming[found[0].id]=validateStickerValue(item.value);
+    }
+    await db.runTransaction(async tx=>{const snap=await tx.get(ref);tx.set(ref,{value:JSON.stringify({...parse(snap),...incoming}),revision:revision(snap)+1,updatedAt:now()});});
+    return res.status(200).json({saved:Object.keys(incoming).length});
+   }
    if(action==='importPlayerDescriptions'){
     requirePost();requireAdmin(s);
     if(!Array.isArray(body.profiles)||body.profiles.length>50)throw error('Lista de perfiles inválida.');

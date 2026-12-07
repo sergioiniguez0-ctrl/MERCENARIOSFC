@@ -164,3 +164,10 @@ test('only admin can change collection values; public tiers use official appeara
  r=await request(handler,'stickerValues',{},null,'GET');assert.equal(r.body.ratings.p1.key,'legendary');
  assert.equal((await request(handler,'stickerValues',{ratings:[{playerId:'missing',value:80}]},'admin')).code,400);
 });
+
+test('matches saved from the unified interface feed season results and statistics',async()=>{
+ const {handler}=await fixture();const m={id:'unified1',date:'2026-11-29',mode:'Fútbol 8',teamAName:'Uno Team',teamBName:'Dos Team',votingOpen:true,participants:[{playerId:'p1',team:'A',position:'ARQ',goals:2,assists:1},{playerId:'p2',team:'B',position:'DFC',goals:1,assists:0}],awards:[]};
+ assert.equal((await request(handler,'set',{key:'matches',value:JSON.stringify([m]),revision:0},'admin')).code,200);
+ const member=await request(handler,'season',{},'admin','GET');assert.equal(member.body.data.matches[0].id,'unified1');assert.equal(member.body.data.matches[0].participants[0].goals,2);
+ const visitor=await request(handler,'season',{},null,'GET');assert.equal(visitor.body.data.matches[0].scoreA,2);assert.equal(visitor.body.data.players.find(p=>p.id==='p1').publicTotals.goals,2);assert.deepEqual(visitor.body.data.matches[0].participants,[]);
+});

@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useState} from 'react';
 import {PlayerPhoto} from './PlayerPicker.jsx';
 import {nameOf} from '../lib/seasonPreview.js';
 
@@ -12,14 +12,14 @@ export function splitMatchNotes(notes=''){
  return {summary:header.split('\n').filter(Boolean),chronicle:(ratingsAt<0?rest:rest.slice(0,ratingsAt)).trim(),ratings:ratingsAt<0?'':rest.slice(ratingsAt).replace(/^UNO POR UNO\s*\n?/,'').trim()};
 }
 const row={display:'flex',alignItems:'center',gap:12,minWidth:0};
-export default function MatchReport({match,players=[],canViewDetails=false,onEdit,onLogin,compact=false}){
+export default function MatchReport({match,players=[],canViewDetails=false,onEdit,onLogin,compact=false,currentUserId,onFigureVote}){
  const parts=splitMatchNotes(match.notes);
- const guests=match.guests||[];const roster=(match.status==='played'?match.participantIds:match.calledIds)||[];
+ const [candidate,setCandidate]=useState('');const guests=match.guests||[];const roster=(match.status==='played'?match.participantIds:match.calledIds)||[];
  const coach=players.find(p=>p.id===match.coachId),captain=players.find(p=>p.id===match.captainId);
  return <section className="s-panel" style={{overflow:'hidden',borderTop:'3px solid #a9e873'}}>
   <div className="s-row"><span className="s-eyebrow">DEFENDIENDO LA CAMISETA · {match.mode} · {match.status==='played'?'FINAL':'PRÓXIMO PARTIDO'}</span>{onEdit&&<button className="s-button secondary" onClick={onEdit}>Editar encuentro</button>}</div>
   <div className="s-score"><span>Mercenarios FC</span><strong>{match.status==='played'?`${match.for}–${match.against}`:'VS'}</strong><span>{match.opponent}</span></div>
-  {match.figureName&&<p className="s-help"><strong>⭐ Figura del partido: {match.figureName}</strong></p>}<p className="s-help">{match.date.split('-').reverse().join('/')} {match.time&&`· ${match.time}`} · {match.venue}</p>
+  {match.status==='played'&&<section className="s-panel"><h3>⭐ Figura del partido</h3>{match.figureVotingOpen===false?<p>{match.figureResult?.length?match.figureResult.join(' · ')+' · Elegida por los usuarios':'Votación cerrada sin votos'}</p>:<><p>Votación abierta para todos los usuarios · {match.figureTotal||0} votos. Los votos individuales son secretos.</p>{currentUserId&&onFigureVote?<><label>Tu figura<select value={candidate||match.figureVotes?.[currentUserId]||''} onChange={e=>setCandidate(e.target.value)}><option value="">Elegí a quien jugó</option>{players.filter(p=>roster.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}{guests.map(n=><option key={n} value={`guest:${n}`}>{n} · Invitado</option>)}</select></label><button className="s-button" disabled={!candidate} onClick={()=>onFigureVote(candidate)}>{match.figureVotes?.[currentUserId]?'Actualizar mi voto':'Votar figura'}</button>{match.figureVotes?.[currentUserId]&&<p>✅ Tu voto está registrado.</p>}</>:<p>Ingresá con tu usuario de jugador para votar.</p>}</>}</section>}<p className="s-help">{match.date.split('-').reverse().join('/')} {match.time&&`· ${match.time}`} · {match.venue}</p>
   {parts.summary.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10,margin:'20px 0'}}>{parts.summary.map((line,i)=>{const colon=line.indexOf(':');return <div key={i} style={{background:'#0c1d15',padding:16,borderRadius:12,border:'1px solid #314a37'}}><small style={{display:'block',color:'#b8ef8b',fontWeight:700,fontSize:14,marginBottom:6}}>{colon<0?'DEL PARTIDO':line.slice(0,colon)}</small><span style={{fontSize:16,lineHeight:1.6}}>{colon<0?line:line.slice(colon+1).trim()}</span></div>})}</div>}
   {canViewDetails?<details className="s-vote-details" open={!compact}>
    <summary style={{cursor:'pointer',fontWeight:700,padding:'14px 0',fontSize:16}}>Jugadores y crónica · {roster.length+guests.length} jugadores</summary>

@@ -10,3 +10,5 @@
 @media(max-width:650px){.sponsor-strip ul{grid-template-columns:1fr}.sponsor-ad{gap:16px;padding:16px;min-height:126px}.sponsor-art{flex-basis:90px}.sponsor-logo{width:90px;height:90px}.sponsor-placement-banner .sponsor-ad{padding:16px;gap:16px}.sponsor-placement-banner .sponsor-name{font-size:25px}.sponsor-heading>small{font-size:10px}.sponsor-placement-footer .sponsor-ad{min-height:108px}.sponsor-placement-footer .sponsor-copy>small{margin-top:2px}}
 
 .sponsor-strip li{list-style:none;min-width:0}.sponsor-link{color:inherit;text-decoration:none;transition:transform .16s ease,border-color .16s ease}.sponsor-link:hover{transform:translateY(-2px);border-color:var(--ad-accent)}.sponsor-link:focus-visible{outline:3px solid var(--ad-accent);outline-offset:4px}@media(prefers-reduced-motion:reduce){.sponsor-link{transition:none}.sponsor-link:hover{transform:none}}
+
+.sponsor-ad-6{--ad-accent:#efb9ca;background:linear-gradient(115deg,#36252f,#142019)}.sponsor-logo-neko{clip-path:circle(45% at 50% 50%)}.sponsor-6{font-family:'Trebuchet MS',Arial,sans-serif;font-weight:800}

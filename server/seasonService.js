@@ -80,7 +80,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
    for(const m of value){if(!safeId(m.id)||!m.opponent?.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(m.date)||!['scheduled','played'].includes(m.status))fail('Revisá el encuentro.');
     for(const list of [m.participantIds,m.calledIds])if(!Array.isArray(list)||new Set(list).size!==list.length||list.some(v=>!ids.includes(v)))fail('Jugadores inválidos.');
     const guests=m.guests||[];if(!Array.isArray(guests)||guests.length>30||guests.some(n=>typeof n!=='string'||!n.trim()||n.length>60)||new Set(guests.map(n=>n.trim().toLocaleLowerCase())).size!==guests.length)fail('Invitados inválidos.');
-    if(m.figure&&!m.participantIds.includes(m.figure)&&!guests.some(n=>`guest:${n}`===m.figure))fail('La figura debe haber participado.');if(m.figure){const expected=m.figure.startsWith('guest:')?m.figure.slice(6):data.players.find(p=>p.id===m.figure)?.name;if(m.status!=='played'||m.figureName!==expected)fail('Figura inválida.');}
+    if(m.figure&&!m.participantIds.includes(m.figure)&&!guests.some(n=>`guest:${n}`===m.figure))fail('La figura debe haber participado.');if(m.figure){const expected=m.figure.startsWith('guest:')?m.figure.slice(6):players.find(p=>p.id===m.figure)?.name;if(m.status!=='played'||m.figureName!==expected)fail('Figura inválida.');}
     if(m.status==='played'&&(!(m.participantIds.length+guests.length)||![m.for,m.against].every(n=>Number.isInteger(n)&&n>=0)))fail('Resultado inválido.');
     const prior=state.external.find(p=>p.id===m.id);if(!same(m.responses||{},prior?.responses||{}))fail('No se pueden inventar respuestas de jugadores.');
    }

@@ -14,18 +14,18 @@ export function splitMatchNotes(notes=''){
 const row={display:'flex',alignItems:'center',gap:12,minWidth:0};
 export default function MatchReport({match,players=[],canViewDetails=false,onEdit,onLogin,compact=false}){
  const parts=splitMatchNotes(match.notes);
- const roster=(match.status==='played'?match.participantIds:match.calledIds)||[];
+ const guests=match.guests||[];const roster=(match.status==='played'?match.participantIds:match.calledIds)||[];
  const coach=players.find(p=>p.id===match.coachId),captain=players.find(p=>p.id===match.captainId);
  return <section className="s-panel" style={{overflow:'hidden',borderTop:'3px solid #a9e873'}}>
   <div className="s-row"><span className="s-eyebrow">DEFENDIENDO LA CAMISETA · {match.mode} · {match.status==='played'?'FINAL':'PRÓXIMO PARTIDO'}</span>{onEdit&&<button className="s-button secondary" onClick={onEdit}>Editar encuentro</button>}</div>
   <div className="s-score"><span>Mercenarios FC</span><strong>{match.status==='played'?`${match.for}–${match.against}`:'VS'}</strong><span>{match.opponent}</span></div>
-  <p className="s-help">{match.date.split('-').reverse().join('/')} {match.time&&`· ${match.time}`} · {match.venue}</p>
+  {match.figureName&&<p className="s-help"><strong>⭐ Figura del partido: {match.figureName}</strong></p>}<p className="s-help">{match.date.split('-').reverse().join('/')} {match.time&&`· ${match.time}`} · {match.venue}</p>
   {parts.summary.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10,margin:'20px 0'}}>{parts.summary.map((line,i)=>{const colon=line.indexOf(':');return <div key={i} style={{background:'#0c1d15',padding:16,borderRadius:12,border:'1px solid #314a37'}}><small style={{display:'block',color:'#b8ef8b',fontWeight:700,fontSize:14,marginBottom:6}}>{colon<0?'DEL PARTIDO':line.slice(0,colon)}</small><span style={{fontSize:16,lineHeight:1.6}}>{colon<0?line:line.slice(colon+1).trim()}</span></div>})}</div>}
   {canViewDetails?<details className="s-vote-details" open={!compact}>
-   <summary style={{cursor:'pointer',fontWeight:700,padding:'14px 0',fontSize:16}}>Jugadores y crónica · {roster.length} jugadores</summary>
+   <summary style={{cursor:'pointer',fontWeight:700,padding:'14px 0',fontSize:16}}>Jugadores y crónica · {roster.length+guests.length} jugadores</summary>
    <h3>Representaron al club</h3>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:10,margin:'16px 0'}}>{roster.map(id=>{const p=players.find(p=>p.id===id);return <div key={id} style={{...row,padding:10,background:'#102319',borderRadius:12}}><PlayerPhoto player={p}/><div style={{minWidth:0}}><b style={{display:'block',overflowWrap:'anywhere'}}>{p?.name||nameOf(p)}</b>{p?.nickname&&p.nickname!==p.name&&<small style={{display:'block',color:'#b2bfae'}}>{p.nickname}</small>}</div></div>})}</div>
-   {(coach||captain)&&<p className="s-help">{coach&&`DT: ${coach.name}`}{coach&&captain?' · ':''}{captain&&`Capitán: ${captain.name}`}</p>}
+   {guests.length>0&&<div className="s-panel"><h3>🤝 Invitados</h3>{guests.map((n,i)=><p key={i}>{n} · Invitado</p>)}</div>}{(coach||captain)&&<p className="s-help">{coach&&`DT: ${coach.name}`}{coach&&captain?' · ':''}{captain&&`Capitán: ${captain.name}`}</p>}
    {parts.chronicle&&<details className="s-vote-details"><summary style={{cursor:'pointer',fontSize:16,fontWeight:700,padding:'14px 0'}}>Leer crónica completa</summary><div style={{whiteSpace:'pre-wrap',fontSize:16,lineHeight:1.85,padding:'12px 0',overflowWrap:'anywhere'}}>{parts.chronicle}</div></details>}
    {parts.ratings&&<details className="s-vote-details"><summary style={{cursor:'pointer',fontSize:16,fontWeight:700,padding:'14px 0'}}>Uno por uno · notas de la crónica</summary><p style={{whiteSpace:'pre-wrap',fontSize:16,lineHeight:1.85,overflowWrap:'anywhere'}}>{parts.ratings}</p></details>}
   </details>:onLogin&&<button className="s-button secondary" onClick={onLogin}>Ingresá para ver jugadores y crónica</button>}

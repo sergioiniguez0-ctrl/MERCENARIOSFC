@@ -3,3 +3,5 @@
 .sponsor-5{font-family:Georgia,serif;font-style:italic;font-weight:800}
 
 .sponsor-logo{display:block;width:124px;height:124px;max-width:100%;object-fit:contain}.sponsor-strip.compact .sponsor-logo{width:100px;height:100px}@media(max-width:650px){.sponsor-logo{width:110px;height:110px}}
+
+.sponsor-with-caption{display:flex;flex-direction:column;align-items:center;gap:8px}.sponsor-with-caption small{font:600 12px/1.4 system-ui,sans-serif;color:#d5e5cc;text-align:center;max-width:190px}

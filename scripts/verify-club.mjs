@@ -60,16 +60,16 @@ test('magazine drafts stay private; only admin writes; stale revisions are rejec
  const {handler,db}=await fixture();
  const edition={id:'e1',status:'draft',title:'Zuko por duplicado',deck:'Dos goles.',body:'Una crónica.\n\nSegundo párrafo.',protagonist:'Zuko',date:'2026-10-11',number:'1',matchId:'',notes:[]};
  store(db,'magazine',[edition]);
- assert.deepEqual(JSON.parse((await request(handler,'get',{key:'magazine'},null,'GET')).body.value),[]);
+ assert.equal((await request(handler,'get',{key:'magazine'},null,'GET')).code,401);
  assert.equal(JSON.parse((await request(handler,'get',{key:'magazine'},'admin','GET')).body.value).length,1);
  assert.equal((await request(handler,'set',{key:'magazine',value:JSON.stringify([edition]),revision:0},'p1')).code,403);
  const published={...edition,status:'published'};
  assert.equal((await request(handler,'set',{key:'magazine',value:JSON.stringify([published]),revision:0},'admin')).code,200);
- assert.equal(JSON.parse((await request(handler,'get',{key:'magazine'},null,'GET')).body.value)[0].title,edition.title);
+ assert.equal((await request(handler,'get',{key:'magazine'},null,'GET')).code,401);assert.equal(JSON.parse((await request(handler,'get',{key:'magazine'},'p1','GET')).body.value)[0].title,edition.title);
  assert.equal((await request(handler,'set',{key:'magazine',value:'[]',revision:0},'admin')).code,409);
  assert.equal((await request(handler,'set',{key:'magazine',value:JSON.stringify([{...published,protagonist:''}]),revision:1},'admin')).code,400);
  assert.equal((await request(handler,'set',{key:'magazine',value:JSON.stringify([edition]),revision:1},'admin')).code,200);
- assert.deepEqual(JSON.parse((await request(handler,'get',{key:'magazine'},null,'GET')).body.value),[]);
+ assert.deepEqual(JSON.parse((await request(handler,'get',{key:'magazine'},'p1','GET')).body.value),[]);
 });
 test('editorial paste preserves paragraphs and rejects ambiguous packages',async()=>{
  const {parseEditorial}=await import('../src/lib/magazine.js');
@@ -85,7 +85,7 @@ test('publishing an edition and changing an avatar preserve each other and match
  const edition={id:'combined',status:'published',title:'Sergio al frente',deck:'La figura.',body:'La crónica completa.',protagonist:'Sergio',date:'2026-10-14',number:'1',matchId:'',notes:[]};
  assert.equal((await request(handler,'set',{key:'magazine',value:JSON.stringify([edition]),revision:0},'admin')).code,200);
  assert.equal((await request(handler,'profile',{profile:{avatarId:'racing-08'}},'p1')).code,200);
- assert.equal(JSON.parse((await request(handler,'get',{key:'magazine'},null,'GET')).body.value)[0].title,edition.title);
+ assert.equal(JSON.parse((await request(handler,'get',{key:'magazine'},'p1','GET')).body.value)[0].title,edition.title);
  const next={...edition,title:'Sergio se queda con la tapa'};
  assert.equal((await request(handler,'set',{key:'magazine',value:JSON.stringify([next]),revision:1},'admin')).code,200);
  assert.equal(JSON.parse((await request(handler,'get',{key:'players'},'admin','GET')).body.value)[0].avatarId,'racing-08');
@@ -100,9 +100,9 @@ test('portrait replacement is admin only and lives outside the roster document',
 test('gala teams reject duplicates and preserve the other voters choices',async()=>{const {handler}=await fixture();await request(handler,'profile',{profile:{ageRange:'18–21'}},'p1');assert.equal((await request(handler,'season',{changes:{teams:{'2026:F5':{p1:['p1','p1','p2','p3','p2']}}},revision:0},'p1')).code,400);});
 test('archiving derives awards on server and survives transaction retries',async()=>{const {handler,db}=await fixture();await request(handler,'profile',{profile:{ageRange:'18–21'}},'p1');await request(handler,'season',{changes:{ballots:{'2026:gold':{p1:'p2'}}},revision:0},'p1');await request(handler,'season',{changes:{awardsOpen:false},revision:1},'admin');const transact=db.runTransaction.bind(db);db.runTransaction=fn=>transact(async tx=>{await fn({...tx,set:()=>{}});return fn(tx);});const saved=await request(handler,'season',{changes:{honors:[{year:2026,awards:[{key:'gold',ids:['p3']}]}]},revision:2},'admin');assert.equal(saved.code,200);assert.deepEqual(saved.body.data.honors[0].awards.find(a=>a.key==='gold').ids,['p2']);assert.equal((await request(handler,'season',{changes:{honors:[...saved.body.data.honors,{year:2026}]},revision:3},'admin')).code,400);});
 
-test('football descriptions require a current member or administrator session',async()=>{
+test('football profiles are public while edits require administrator',async()=>{
  const {handler,db}=await fixture();store(db,'players',[{...roster[0],name:'Sergio'},{...roster[1],name:'Nacho'}]);store(db,'playerDescriptions',{p1:{description:'Perfil privado de prueba',style:'Asociativo'}});
- assert.equal((await request(handler,'playerDescription',{playerId:'p1'},null,'GET')).code,401);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1'},null,'GET')).code,200);
  for(const who of ['p1','admin']){
   const result=await request(handler,'playerDescription',{playerId:'p1'},who,'GET');assert.equal(result.code,200);assert.equal(result.body.profile.description,'Perfil privado de prueba');assert.equal(result.headers['Cache-Control'],'no-store');
  }
@@ -110,7 +110,7 @@ test('football descriptions require a current member or administrator session',a
  assert.equal((await request(handler,'playerDescription',{playerId:'missing'},'p1','GET')).code,404);
  assert.equal((await request(handler,'playerDescription',{playerId:'p1'},'p1')).code,403);
  await db.collection('clubCredentials').doc('p1').set({version:2});
- assert.equal((await request(handler,'playerDescription',{playerId:'p1'},'p1','GET')).code,401);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1'},'p1','GET')).code,200);
 });
 
 test('only administrator can save/import profiles; public storage endpoints never expose them',async()=>{
@@ -172,3 +172,5 @@ test('matches saved from the unified interface feed season results and statistic
  const visitor=await request(handler,'season',{},null,'GET');assert.equal(visitor.body.data.matches[0].scoreA,2);assert.equal(visitor.body.data.players.find(p=>p.id==='p1').publicTotals.goals,2);assert.deepEqual(visitor.body.data.matches[0].participants,[]);
 });
 test('closeout evaluates existing linked missions and retry is idempotent',async()=>{const {handler,db}=await fixture();const m={id:'closeout',date:'2026-10-10',mode:'Fútbol 8',votingOpen:true,missionsLinked:true,missionPlayerIds:['p1'],participants:[{playerId:'p1',position:'DC',team:'A',goals:1},{playerId:'p2',position:'DFC',team:'B',goals:0}],awards:[]};store(db,'matches',[m]);store(db,'missionAssignment:closeout_p1',{id:'closeout_p1',matchId:'closeout',playerId:'p1',status:'active',missionSnapshot:{name:'Dejaste tu marca',type:'EASY_CONTRIBUTION',params:{}}});const first=await request(handler,'closeVoting',{matchId:'closeout'},'admin');assert.equal(first.code,200);assert.equal(first.body.missions.completed,1);assert.equal(first.body.missions.evaluated,1);const get=await request(handler,'get',{key:'missionAssignment:closeout_p1'},'admin','GET');const record=JSON.parse(get.body.value);assert.equal(record.status,'completed');const second=await request(handler,'closeVoting',{matchId:'closeout'},'admin');assert.equal(second.code,200);const after=await request(handler,'get',{key:'missionAssignment:closeout_p1'},'admin','GET');assert.equal(JSON.parse(after.body.value).completedAt,record.completedAt);});
+
+test('anonymous season exposes only basic results and never diary or match details',async()=>{const {handler,db}=await fixture();store(db,'season2026',{external:[{id:'ext',date:'2026-12-08',status:'played',opponent:'Thima',for:5,against:7,notes:'PRIVATE_CHRONICLE',venue:'PRIVATE_VENUE',time:'21:00',participantIds:['p1'],calledIds:['p1'],guests:['PRIVATE_GUEST'],responses:{p1:'Voy'},figureVotes:{p1:'p1'},figureName:'PRIVATE_FIGURE'}],editions:[{id:'e',title:'PRIVATE_TITLE',body:'PRIVATE_BODY',published:true}],trophies:['PRIVATE_TROPHY'],upcoming:{venue:'PRIVATE_FUTURE'}});const r=await request(handler,'season',{},null,'GET');assert.equal(r.code,200);assert.deepEqual(r.body.data.external,[{id:'ext',date:'2026-12-08',status:'played',opponent:'Thima',for:5,against:7}]);assert.deepEqual(r.body.data.editions,[]);assert.equal(JSON.stringify(r.body.data).includes('PRIVATE_'),false);for(const key of ['magazine','matches','votes','upcomingMatchday'])assert.equal((await request(handler,'get',{key},null,'GET')).code,401);});

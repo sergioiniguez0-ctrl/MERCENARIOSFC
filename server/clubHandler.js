@@ -78,7 +78,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
  }
  function accessKey(key,s){
   if(!safeKey(key))throw error('Clave inválida.');
-  if(!s&&(key==='matches'||key==='votes'||key==='upcomingMatchday'||/^awardBallots_/.test(key)||/^attendance_/.test(key)))throw error('Ingresá para ver el detalle de los partidos.',401);
+  if(!s&&(key==='magazine'||key==='matches'||key==='votes'||key==='upcomingMatchday'||/^awardBallots_/.test(key)||/^attendance_/.test(key)))throw error('Ingresá para ver el detalle de los partidos.',401);
   if(publicKey(key))return;
   if(key.startsWith(MISSION_PREFIX)&&(s?.role==='admin'||(s?.role==='player'&&key.endsWith('_'+s.playerId))))return;
   throw error('No tenés acceso a ese registro.',403);
@@ -147,7 +147,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
     return res.status(200).json({saved:Object.keys(incoming).length,missing});
    }
    if(action==='playerDescription'){
-    if(!s)throw error('Ingresá para ver el perfil futbolístico.',401);
+    if(req.method!=='GET'&&!s)throw error('Ingresá para editar el perfil futbolístico.',401);
     const id=req.method==='GET'?req.query?.playerId:body.playerId;
     if(!safeKey(id))throw error('Jugador inválido.');
     const players=parse(await storage.doc('players').get())||[];

@@ -94,3 +94,10 @@
 @keyframes pa-legend-shine{from{background-position:150% 0}to{background-position:-150% 0}}
 @media(max-width:540px){.pa-collection-value{font-size:17px;min-width:25px;padding:3px;right:2px;top:3px}.player-album .pa-sticker[data-level]{padding:3px}}
 @media(prefers-reduced-motion:reduce){.player-album .pa-sticker[data-level=legendary],.player-album .pa-sticker[data-level=legendary]:after{animation:none}}
+
+/* Public collectible frame: club colors, with no collection tier. */
+.player-album .pa-sticker-public{border:2px solid #f0f4df;border-radius:2px 14px 2px 14px;padding:6px;background:linear-gradient(135deg,#f2f6e5 0 7%,#10ae59 7% 11%,#073a24 11% 87%,#10ae59 87% 92%,#f2f6e5 92%);box-shadow:0 0 0 2px #06462b,2px 5px 0 #001c14,0 9px 16px #0007}
+.player-album .pa-sticker-public:before{top:5px;right:5px;width:27%;height:5px;background:repeating-linear-gradient(120deg,#f4f8e9 0 4px,transparent 4px 7px)}
+.player-album .pa-sticker-public .pa-portrait{border:1px solid #c9e8d4}
+.player-album .pa-sticker-public .pa-card-footer{border-top:2px solid #12b663;background:#062c1d}
+@media(max-width:540px){.player-album .pa-sticker-public{padding:4px}}

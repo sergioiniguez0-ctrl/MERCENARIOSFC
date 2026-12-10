@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from 'react';
 import {clubApi} from '../lib/clubApi.js';
-export function useStickerValues(){
+export function useStickerValues(enabled=false){
  const [ratings,setRatings]=useState({}),[error,setError]=useState(''),[version,setVersion]=useState(0);
- useEffect(()=>{let active=true;clubApi('stickerValues',{},'GET').then(r=>{if(active){setRatings(r.ratings);setError('');}}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[version]);
- return {ratings,error,reload:()=>setVersion(v=>v+1)};
+ useEffect(()=>{if(!enabled){setRatings({});setError('');return;}let active=true;clubApi('stickerValues',{},'GET').then(r=>{if(active){setRatings(r.ratings);setError('');}}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[version,enabled]);
+ return {ratings:enabled?ratings:{},error:enabled?error:'',reload:()=>setVersion(v=>v+1)};
 }
 export default function StickerValuesAdmin({players,ratings,onSaved}){
  const [draft,setDraft]=useState({}),[json,setJson]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);

@@ -11,7 +11,23 @@ export const modeOf=m=>m.mode?.replace('Fútbol ','F')||'Otra';
 export const nameOf=p=>p?.nickname||p?.name||'Jugador';
 export const keyFor=(year,key)=>`${year}:${key}`;
 export const eligibleYoung=p=>p.ageRange==='18–21';
-export function publicStats(players,matches){return players.map(p=>{if(p.publicTotals)return {...p.publicTotals,photoUrl:p.photoUrl,portraitName:p.name};let pj=0,goals=0,assists=0;for(const m of matches.filter(m=>isOfficialMode(m.mode)))for(const part of m.participants||[])if(part.playerId===p.id){pj++;goals+=Number(part.goals)||0;assists+=Number(part.assists)||0;}return {id:p.id,name:nameOf(p),number:p.number,photoUrl:p.photoUrl,portraitName:p.name,pj,goals,assists};});}
+
+const normalizedPlayerName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+export function externalPlayerStats(match,players){
+ const ids=match.participantIds||[],stored=new Map((match.playerStats||[]).map(p=>[p.playerId,p])),inferred={};
+ // Read only explicit statistics headers, never infer contributions from the narrative.
+ for(const line of String(match.notes||'').split(/CR[ÓO]NICA/i)[0].split(/\r?\n/)){
+  const h=line.match(/^\s*(Goles|Asistencias)\s*:\s*(.*)$/i);if(!h)continue;
+  const key=h[1].toLowerCase()==='goles'?'goals':'assists';
+  for(const item of h[2].split(';')){const v=item.trim().match(/^(.+?)\s+(\d+)\b/);if(!v)continue;
+   const candidates=players.filter(p=>ids.includes(p.id)&&[p.name,p.nickname].some(n=>normalizedPlayerName(n)===normalizedPlayerName(v[1])));
+   if(candidates.length===1){const id=candidates[0].id;inferred[id]||={};inferred[id][key]=Number(v[2]);}
+  }
+ }
+ return ids.map(playerId=>({playerId,goals:Number(stored.get(playerId)?.goals??inferred[playerId]?.goals)||0,assists:Number(stored.get(playerId)?.assists??inferred[playerId]?.assists)||0}));
+}
+
+export function publicStats(players,matches,external=[]){return players.map(p=>{if(p.publicTotals)return {...p.publicTotals,photoUrl:p.photoUrl,portraitName:p.name};let pj=0,goals=0,assists=0,clubPj=0,clubGoals=0,clubAssists=0;for(const m of matches.filter(m=>isOfficialMode(m.mode)))for(const part of m.participants||[])if(part.playerId===p.id){pj++;goals+=Number(part.goals)||0;assists+=Number(part.assists)||0;}for(const m of external.filter(m=>m.status==='played')){const part=externalPlayerStats(m,players).find(x=>x.playerId===p.id);if(part){clubPj++;clubGoals+=part.goals;clubAssists+=part.assists;}}return {id:p.id,name:nameOf(p),number:p.number,photoUrl:p.photoUrl,portraitName:p.name,pj:pj+clubPj,goals:goals+clubGoals,assists:assists+clubAssists,clubPj,clubGoals,clubAssists};});}
 export function privateStats(players,matches,votes={}){const rated=withRatingHistory(matches,votes);return publicStats(players,matches).map(row=>{const history=rated.filter(m=>isOfficialMode(m.mode)&&m.participants.some(p=>p.playerId===row.id)).map(m=>({...m,performance:computeMatchRating(m,row.id,votes[m.id])}));return {...row,average:history.length?history.reduce((s,m)=>s+m.performance.rating,0)/history.length:0,history};});}
 export function externalSummary(matches){const played=matches.filter(m=>m.status==='played');const result=m=>m.for>m.against?'G':m.for===m.against?'E':'P';let streak=0;const sorted=[...played].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));for(const m of sorted){if(result(m)==='P')break;streak++;}return {played:played.length,wins:played.filter(m=>result(m)==='G').length,draws:played.filter(m=>result(m)==='E').length,losses:played.filter(m=>result(m)==='P').length,streak,recent:sorted.slice(0,5).map(result)};}
 export function leaders(ballots){const counts={};for(const value of Object.values(ballots||{}))if(value)counts[value]=(counts[value]||0)+1;const max=Math.max(0,...Object.values(counts));return {counts,ids:Object.keys(counts).filter(k=>counts[k]===max),total:Object.keys(ballots||{}).length};}

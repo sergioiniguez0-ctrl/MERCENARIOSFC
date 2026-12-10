@@ -150,7 +150,7 @@ test('admin corrections preserve nomination ID, author, category and all votes',
  assert.throws(()=>applySeasonChanges(state,{posts:[{...p,date:'2026-12-04'}]},{...args,session:{role:'player',playerId:'p1'}}));
 });
 
-test('only admin can change collection values; public tiers use official appearances',async()=>{
+test('only admin can change collection values; authenticated tiers use official appearances',async()=>{
  const {handler,db}=await fixture();
  const data={ratings:[{playerId:'p1',value:90}]};
  assert.equal((await request(handler,'stickerValues',data)).code,403);
@@ -159,9 +159,10 @@ test('only admin can change collection values; public tiers use official appeara
  assert.equal((await request(handler,'stickerValues',data,'admin')).code,200);
  const matches=Array.from({length:9},(_,i)=>({id:'m'+i,mode:'Fútbol 8',participants:[{playerId:'p1'}]}));
  store(db,'matches',[...matches,{id:'casual',mode:'Fútbol 5',participants:[{playerId:'p1'}]}]);
- let r=await request(handler,'stickerValues',{},null,'GET');assert.equal(r.body.ratings.p1.key,'gold');assert.equal(r.body.ratings.p1.pj,9);
+ const publicResult=await request(handler,'stickerValues',{},null,'GET');assert.equal(publicResult.code,401);assert.equal(publicResult.body.ratings,undefined);
+ let r=await request(handler,'stickerValues',{},'p1','GET');assert.equal(r.body.ratings.p1.key,'gold');assert.equal(r.body.ratings.p1.pj,9);
  store(db,'matches',[...matches,{id:'official',mode:'Fútbol 9',participants:[{playerId:'p1'}]}]);
- r=await request(handler,'stickerValues',{},null,'GET');assert.equal(r.body.ratings.p1.key,'legendary');
+ r=await request(handler,'stickerValues',{},'admin','GET');assert.equal(r.body.ratings.p1.key,'legendary');
  assert.equal((await request(handler,'stickerValues',{ratings:[{playerId:'missing',value:80}]},'admin')).code,400);
 });
 

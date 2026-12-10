@@ -187,3 +187,22 @@ test('external contributions join totals without parsing narratives or duplicati
  const projected=players.map((p,i)=>({...p,publicTotals:rows[i]}));
  assert.equal(publicStats(projected,internal,[match])[0].assists,3);
 });
+
+
+test('external figure audit is admin-only and closing freezes votes with tied winners',async()=>{
+ const {handler,db}=await fixture();
+ const match={id:'audit',opponent:'Thima',date:'2026-12-08',status:'played',for:5,against:7,participantIds:['p1'],calledIds:['p1'],guests:['Titi'],responses:{},figureVotingOpen:true,figureVotes:{p1:'p1',p2:'guest:Titi'}};
+ store(db,'season2026',{external:[match]});
+ const read=async who=>(await request(handler,'season',{},who,'GET')).body;
+ const admin=await read('admin');assert.deepEqual(admin.data.external[0].figureVotes,match.figureVotes);
+ assert.deepEqual((await read('p1')).data.external[0].figureVotes,{p1:'p1'});
+ assert.equal((await read(null)).data.external[0].figureVotes,undefined);
+ const close={...admin.data.external[0],figureVotingOpen:false};
+ assert.equal((await request(handler,'season',{changes:{external:[close]},revision:0},'p1')).code,403);
+ assert.equal((await request(handler,'season',{changes:{external:[{...close,figureVotes:{p1:'guest:Titi'}}]},revision:0},'admin')).code,403);
+ const closed=await request(handler,'season',{changes:{external:[close]},revision:0},'admin');assert.equal(closed.code,200);
+ assert.deepEqual(closed.body.data.external[0].figureResult.sort(),['Titi','Uno']);assert.deepEqual(closed.body.data.external[0].figureVotes,match.figureVotes);
+ const member=await read('p1');const submitted={...member.data.external[0],figureVotes:{p1:'guest:Titi'}};
+ assert.equal((await request(handler,'season',{changes:{external:[submitted]},revision:member.revision},'p1')).code,409);
+ assert.deepEqual((await read('p2')).data.external[0].figureVotes,{p2:'guest:Titi'});
+});

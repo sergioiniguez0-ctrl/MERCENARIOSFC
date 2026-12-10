@@ -99,7 +99,18 @@ export function projectSeason(data,session){
  const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,!galaOpen(data)?annualWinners(data,year):[]]));result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];
  if(!admin){for(const key of privateKeys)result[key]=Object.fromEntries(Object.entries(data[key]||{}).map(([category,votes])=>[category,own(votes,id)?{[id]:votes[id]}:{}]));result.editions=result.editions.filter(e=>e.published);}
  result.external=result.external.map(m=>{const counts={};for(const v of Object.values(m.figureVotes||{}))counts[v]=(counts[v]||0)+1;const max=Math.max(0,...Object.values(counts));const winners=Object.keys(counts).filter(k=>counts[k]===max);return {...m,figureTotal:Object.values(counts).reduce((a,b)=>a+b,0),figureResult:m.figureVotingOpen===false?winners.map(k=>k.startsWith('guest:')?k.slice(6):data.players.find(p=>p.id===k)?.name||'Jugador'):[],figureVotes:admin?m.figureVotes||{}:own(m.figureVotes,id)?{[id]:m.figureVotes[id]}:{}};});
- if(!session){const totals=publicStats(data.players,data.matches,data.external);return {...empty(),awardsOpen:false,rolesOpen:false,players:data.players.map(p=>({id:p.id,name:p.name,nickname:p.nickname,number:p.number,position:p.position,photoUrl:p.photoUrl,publicTotals:totals.find(t=>t.id===p.id)})),matches:data.matches.map(m=>({id:m.id,date:m.date,teamAName:m.teamAName,teamBName:m.teamBName,scoreA:(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),votes:{},resolvedAwards:[],resolvedAwardsByYear:{},external:data.external.filter(m=>m.status==='played').map(m=>({id:m.id,date:m.date,opponent:m.opponent,status:m.status,for:m.for,against:m.against})),editions:[]};}
+ if(!session){
+  const pick=(row,keys)=>Object.fromEntries(keys.filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
+  return {...empty(),awardsOpen:galaOpen(data),rolesOpen:false,
+   players:data.players.map(p=>pick(p,['id','name','nickname','number','position','photoUrl'])),
+   matches:data.matches.map(m=>({...pick(m,['id','date','mode','teamAName','teamBName','venue']),scoreA:m.scoreA??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:m.scoreB??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),
+   votes:{},resolvedAwards:[],resolvedAwardsByYear:{},
+   publicAwards:result.resolvedAwards.map(a=>pick(a,['key','title','names'])),
+   external:result.external.filter(m=>m.status==='played').map(m=>pick(m,['id','date','opponent','status','for','against','venue','mode','figureResult'])),
+   editions:result.editions.map(e=>pick(e,['id','date','title','deck','body','protagonist','matchId','published'])),
+   upcoming:pick(data.upcoming||{},['date','time','venue','mode'])};
+ }
+
  return result;
 }
 export function createSeasonService({db,now=Date.now}){

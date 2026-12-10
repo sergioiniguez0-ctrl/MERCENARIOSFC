@@ -100,6 +100,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
    if(action==='stickerValues'){
+    if(req.method==='GET'&&!s)throw error('Ingresá con tu PIN para ver las valoraciones.',401);
     const ref=storage.doc('stickerValues');
     if(req.method==='GET'){
      const values=parse(await ref.get())||{},matches=parse(await storage.doc('matches').get())||[];

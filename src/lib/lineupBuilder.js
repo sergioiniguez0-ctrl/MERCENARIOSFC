@@ -11,4 +11,7 @@ export const LINEUP_LINES=[{name:'Arquero',roles:['ARQ']},{name:'Defensores',rol
 export function editablePreset(rows){return rows.length===5?[...rows]:[1,rows[1],rows.slice(2,-1).reduce((a,b)=>a+b,0),0,rows.at(-1)];}
 export function editableSlots(rows,roles={}){return rows.flatMap((count,row)=>Array.from({length:count},(_,column)=>{const id=`${row}:${column}`,allowed=LINEUP_LINES[row].roles;return {id,row,column,count,role:allowed.includes(roles[id])?roles[id]:allowed[0]};}));}
 export function validLineupSize(rows,mode){return Array.isArray(rows)&&rows.length===5&&rows[0]===1&&rows.every(n=>Number.isInteger(n)&&n>=0&&n<=Number(mode.slice(1))-1)&&rows.reduce((a,b)=>a+b,0)===Number(mode.slice(1));}
-export function resizeLineup(teams,side,rows){const allowed=new Set(editableSlots(rows).map(s=>s.id));return {...teams,[side]:Object.fromEntries(Object.entries(teams[side]).filter(([id])=>allowed.has(id)))};}
+export function resizeLineup(teams,side,rows){const allowed=new Set([...editableSlots(rows).map(s=>s.id),...substituteSlots(7).map(s=>s.id)]);return {...teams,[side]:Object.fromEntries(Object.entries(teams[side]).filter(([id])=>allowed.has(id)))};}
+
+export function substituteSlots(count=0){const size=Number.isInteger(count)?Math.max(0,Math.min(7,count)):0;return Array.from({length:size},(_,column)=>({id:`bench:${column}`,column,role:'Suplente'}));}
+export function resizeSubstitutes(teams,side,count){const allowed=new Set(substituteSlots(count).map(s=>s.id));return {...teams,[side]:Object.fromEntries(Object.entries(teams[side]).filter(([id])=>!id.startsWith('bench:')||allowed.has(id)))};}

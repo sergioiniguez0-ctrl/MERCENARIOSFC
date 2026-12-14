@@ -20,10 +20,11 @@ export function buildWeeklyBest({players=[],matches=[],votes={},external=[],miss
   const clean=['ARQ','DEF'].includes(group)&&againstGoals===0;
   const mission=!club&&completed.has(match.id+'|'+part.playerId)?1:0;
   // Fixed scales, never normalized against another player's score.
-  const components={performance:rating/10*5,contribution:Math.min(5,goals*.7*coef.goal+assists*.4*coef.assist+(clean?.5:0)+(group==='ARQ'?Math.min(1,saves/10):0))/5*2.5,results:forGoals>againstGoals?1.5:forGoals===againstGoals?.75:0,recognition:Math.min(2,(figure?1:0)+awards+mission)/2};
-  const base=Object.values(components).reduce((a,b)=>a+b,0),bonus=club?base*.1:0;
+  const weighted={performance:rating/10*5,contribution:Math.min(5,goals*.7*coef.goal+assists*.4*coef.assist+(clean?.5:0)+(group==='ARQ'?Math.min(1,saves/10):0))/5*2.5,results:forGoals>againstGoals?1.5:forGoals===againstGoals?.75:0,recognition:Math.min(2,(figure?1:0)+awards+mission)/2};
+  const components=Object.fromEntries(Object.entries(weighted).map(([key,value])=>[key,value*.4]));
+  const base=6+Object.values(components).reduce((a,b)=>a+b,0),bonus=club?base*.1:0;
   row.goals+=goals;row.assists+=assists;row.wins+=forGoals>againstGoals?1:0;row.draws+=forGoals===againstGoals?1:0;row.figures+=figure?1:0;row.missions+=mission;row.clubPj+=club?1:0;
-  row.games.push({id:(club?'external:':'internal:')+match.id,date:match.date,club,mode:match.mode,group,rating:round(rating),goals,assists,saves,clean,figure,mission,awards,provisional,components:Object.fromEntries(Object.entries(components).map(([k,v])=>[k,round(v)])),base:round(base),bonus:round(bonus),score:round(base+bonus)});
+  row.games.push({id:(club?'external:':'internal:')+match.id,date:match.date,club,mode:match.mode,group,rating:round(rating),goals,assists,saves,clean,figure,mission,awards,provisional,components:Object.fromEntries(Object.entries(components).map(([k,v])=>[k,round(v)])),startingScore:6,base:round(base),bonus:round(bonus),score:round(base+bonus)});
  }
  for(const m of matches.filter(m=>inWeek(m.date)&&!['scheduled','cancelled'].includes(m.status))){
   const count={};for(const id of Object.values(votes[m.id]||{}))if((m.participants||[]).some(p=>p.playerId===id))count[id]=(count[id]||0)+1;

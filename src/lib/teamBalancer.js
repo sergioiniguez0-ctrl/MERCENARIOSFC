@@ -1,3 +1,4 @@
+import {validateTeamGuests} from './teamGuests.js';
 import {posGroupOf} from './sportsConfig.js';
 export function effectiveStrength(player){
  const pj=Number(player.pj)||0;
@@ -38,11 +39,12 @@ export function balanceTeams(players){
 export function validatePreview(draft, players, requireTeams=false){
  if(!draft||!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)||!['Fútbol 5','Fútbol 6','Fútbol 8','Fútbol 9'].includes(draft.mode))throw new Error('Completá una fecha y modalidad válidas.');
  const parsedDate=new Date(draft.date+'T12:00:00Z');if(!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==draft.date)throw new Error('La fecha no es válida.');
+ validateTeamGuests(draft.guests||{});
  const valid=new Set(players.map(p=>p.id));const ids=draft.convocadoIds||[];
  if(!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!valid.has(id)))throw new Error('Revisá los convocados.');
  const a=draft.teams?.A||[],b=draft.teams?.B||[];
  const assigned=[...a,...b];
  if(new Set(assigned).size!==assigned.length||assigned.some(id=>!ids.includes(id)))throw new Error('Un jugador no puede estar en ambos equipos.');
- if(requireTeams&&(assigned.length!==ids.length||Math.abs(a.length-b.length)>1||!a.length||!b.length))throw new Error('Asigná todos los convocados a dos equipos de tamaño parejo.');
+ if(requireTeams&&(assigned.length!==ids.length||Math.abs(a.length+(draft.guests?.A?.length||0)-b.length-(draft.guests?.B?.length||0))>1||!(a.length+(draft.guests?.A?.length||0))||!(b.length+(draft.guests?.B?.length||0))))throw new Error('Asigná todos los convocados a dos equipos de tamaño parejo.');
  return draft;
 }

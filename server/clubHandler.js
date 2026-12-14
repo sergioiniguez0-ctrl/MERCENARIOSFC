@@ -1,3 +1,4 @@
+import {buildWeeklyBest} from '../src/lib/weeklyBest.js';
 import {stickerLevel,validateStickerValue} from '../src/lib/stickerLevels.js';
 import {createSeasonService} from './seasonService.js';
 import {assignMissionIfNeeded,evaluateAssignment,toPublicView} from '../src/lib/secretMissionsStore.js';
@@ -99,6 +100,15 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
    const action=req.method==='GET'?req.query?.action:body.action;
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
+   if(action==='weeklyBest'){
+    if(!s)throw error('Ingresá con tu PIN para ver el ranking semanal.',401);
+    if(req.method!=='GET')throw error('Esta consulta necesita GET.',405);
+    const date=req.query?.date,mode=req.query?.mode||'F8';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!Number.isFinite(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date||!['F5','F6','F8','F11'].includes(mode))throw error('Semana o modalidad inválida.');
+    const [ps,ms,vs,ss,assignments]=await Promise.all([storage.doc('players').get(),storage.doc('matches').get(),storage.doc('votes').get(),storage.doc('season2026').get(),storage.orderBy('__name__').startAt('missionAssignment:').endAt('missionAssignment:\uf8ff').get()]);
+    const missions=assignments.docs.map(d=>{const m=parse(d)||{};return {matchId:m.matchId,playerId:m.playerId,status:m.status};});
+    return res.status(200).json(buildWeeklyBest({players:parse(ps)||[],matches:parse(ms)||[],votes:parse(vs)||{},external:(parse(ss)||{}).external||[],missions,date,mode,today:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now()))}));
+   }
    if(action==='stickerValues'){
     if(req.method==='GET'&&!s)throw error('Ingresá con tu PIN para ver las valoraciones.',401);
     const ref=storage.doc('stickerValues');

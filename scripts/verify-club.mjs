@@ -15,7 +15,7 @@ class FakeDb{
  runTransaction(fn){const result=this.queue.then(async()=>{const pending=[];const value=await fn({get:async ref=>ref.get(),set:(ref,v)=>pending.push(()=>this.docs.set(ref.path,structuredClone(v))),delete:ref=>pending.push(()=>this.docs.delete(ref.path))});pending.forEach(f=>f());return value;});this.queue=result.catch(()=>{});return result;}
 }
 class FakeRef{constructor(db,path){this.db=db;this.path=path;}collection(n){return new FakeCollection(this.db,this.path+'/'+n);}async get(){const d=this.db.docs.get(this.path);return {exists:d!==undefined,data:()=>structuredClone(d)};}async set(v){this.db.docs.set(this.path,structuredClone(v));}async delete(){this.db.docs.delete(this.path);}}
-class FakeCollection{constructor(db,path){this.db=db;this.path=path;}doc(id){return new FakeRef(this.db,this.path+'/'+id);}async get(){return {docs:[...this.db.docs].filter(([p])=>p.startsWith(this.path+'/')&&p.slice(this.path.length+1).indexOf('/')===-1).map(([p,v])=>({id:p.slice(this.path.length+1),data:()=>structuredClone(v)}))};}}
+class FakeCollection{constructor(db,path){this.db=db;this.path=path;}doc(id){return new FakeRef(this.db,this.path+'/'+id);}orderBy(){return this;}startAt(value){this.start=value;return this;}endAt(value){this.end=value;return this;}async get(){return {docs:[...this.db.docs].filter(([p])=>(!this.start||p.slice(this.path.length+1)>=this.start)&&(!this.end||p.slice(this.path.length+1)<=this.end)&&p.startsWith(this.path+'/')&&p.slice(this.path.length+1).indexOf('/')===-1).map(([p,v])=>({exists:true,id:p.slice(this.path.length+1),data:()=>structuredClone(v)}))};}}
 function store(db,key,data){db.docs.set('mercenarios/shared/storage/'+key,{value:JSON.stringify(data),revision:0});}
 const roster=[{id:'p1',name:'Uno',number:1,position:'ARQ',avatarId:'avatar_01'},{id:'p2',name:'Dos',number:2,position:'DFC',avatarId:'avatar_02'},{id:'p3',name:'Tres',number:3,position:'DC',avatarId:'avatar_03'}];
 test('custom avatars persist through the profile API; invalid IDs remain rejected',async()=>{
@@ -228,4 +228,17 @@ test('public gala reveals winner names only after close and never individual vot
  d=(await request(handler,'season',{},null,'GET')).body.data;
  assert.deepEqual(d.publicAwards.find(a=>a.key==='gold'),{key:'gold',title:'Balón de Oro',names:['Dos']});
  assert.deepEqual(d.resolvedAwards,[]);assert.deepEqual(d.ballots,{});
+});
+
+
+test('weekly ranking protects access and exposes only mission counts, not secrets or voter identities',async()=>{
+ const {handler,db}=await fixture();
+ store(db,'matches',[{id:'weekly',date:'1969-12-31',mode:'Fútbol 8',votingOpen:false,participants:[{playerId:'p1',team:'A',position:'ARQ',goals:0,assists:0},{playerId:'p2',team:'B',position:'DFC',goals:0,assists:0}],awards:[]}]);
+ store(db,'missionAssignment:weekly_p1',{matchId:'weekly',playerId:'p1',status:'completed',missionSnapshot:{title:'SECRET_OBJECTIVE'}});
+ store(db,'missionAssignment:active_p1',{matchId:'weekly',playerId:'p1',status:'active',missionSnapshot:{title:'ANOTHER_SECRET'}});
+ const args={date:'1970-01-01',mode:'F8'};
+ assert.equal((await request(handler,'weeklyBest',args,null,'GET')).code,401);
+ assert.equal((await request(handler,'weeklyBest',{date:'1970-02-31'},'p1','GET')).code,400);
+ assert.equal((await request(handler,'weeklyBest',args,'p1')).code,405);
+ const r=await request(handler,'weeklyBest',args,'p1','GET');assert.equal(r.code,200);assert.equal(r.body.ranking.find(p=>p.id==='p1').missions,1);assert.equal(JSON.stringify(r.body).includes('SECRET'),false);assert.equal(JSON.stringify(r.body).includes('figureVotes'),false);
 });

@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import PrintedNewspapers from './PrintedNewspapers.jsx';
 import {clubApi} from '../lib/clubApi.js';
 import {MAGAZINE_KEY,LIMITS,validateEditions,parseEditorial} from '../lib/magazine.js';
 import {localToday,buildWeeklyJournal} from '../lib/weeklyJournal.js';
@@ -15,6 +16,7 @@ export function Magazine({isAdmin,players,matches,votes,external=[],externalMatc
  const field=(key,label,rows)=> <label key={key}>{label}{rows?<textarea className="club-input" rows={rows} maxLength={LIMITS[key]} value={editor[key]} onChange={e=>patch(key,e.target.value)}/>:<input className="club-input" type={key==='date'?'date':'text'} maxLength={LIMITS[key]} value={editor[key]} onChange={e=>patch(key,e.target.value)}/>}<small className="club-muted">{editor[key].length}/{LIMITS[key]}</small></label>;
  if(externalMatchId&&!loading&&!current&&!editor)return null;
  return <div className="club-stack magazine"><div className="club-page-title"><div><p className="club-eyebrow">LA REVISTA DE MERCENARIOS FC</p><h2>Código Mercenario</h2></div>{isAdmin&&!externalMatchId&&!editor&&<button className="club-primary" disabled={loading||!!error} onClick={()=>open(blank())}>Nueva edición</button>}</div>
+ {!externalMatchId&&<PrintedNewspapers/>}
  {loading&&<p>Cargando ediciones…</p>}{error&&<p role="alert" className="club-error">{error} {error.includes('cambiaron')&&'Copiá tu texto antes de actualizar la página.'}</p>}{message&&<p role="status" className="club-success">{message}</p>}
  {editor&&<section className="club-panel club-stack"><div className="club-row"><h3>Editor de la revista</h3><button className="club-secondary" disabled={busy} onClick={()=>{if(window.confirm('¿Cerrar el editor? Los cambios sin guardar se perderán.')){setEditor(null);setPreview(false);setError('');}}}>Cerrar editor</button></div><p className="club-muted">Pegá los textos trabajados en ChatGPT. Todos los campos y las notas se pueden editar.</p>
  <details><summary>Pegar un informe completo</summary><p className="club-muted">Usá TITULAR:, BAJADA:, PROTAGONISTA: y CRÓNICA:, cada encabezado en una línea. Los destacados se agregan abajo.</p><textarea aria-label="Informe completo" className="club-input" rows={6} maxLength={22000} value={paste} onChange={e=>setPaste(e.target.value)}/><button className="club-secondary" onClick={()=>{try{const data=parseEditorial(paste);setEditor(e=>({...e,...data}));setPaste('');setError('');}catch(e){setError(e.message);}}}>Cargar campos desde el texto</button></details>

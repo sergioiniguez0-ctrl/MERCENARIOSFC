@@ -1,0 +1,18 @@
+.section-flyer{width:100%;max-width:880px;margin:0 0 22px;overflow:hidden;border:1px solid #ad9453;border-radius:12px;background:#07140d;aspect-ratio:752/324;isolation:isolate}
+.section-flyer>img{display:block;width:100%;height:100%;object-fit:contain}
+.section-flyer-custom{position:relative;height:100%;overflow:hidden;background:linear-gradient(120deg,#040a07 25%,#0b311d)}
+.section-flyer-art{position:absolute;inset:0 0 0 40%;background-size:200% 100%;background-position:right center;background-repeat:no-repeat}
+.section-flyer-custom:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#050c08 30%,#06160de8 48%,transparent 80%);pointer-events:none}
+.section-flyer-copy{position:relative;z-index:1;height:100%;width:80%;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2vw,18px);padding:5%;color:#fff;text-align:left}
+.section-flyer-copy small{font-family:Impact,'Arial Narrow',sans-serif;font-size:clamp(10px,1.5vw,20px);font-weight:800;letter-spacing:.04em}
+.section-flyer-copy strong{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;font-size:clamp(25px,4vw,56px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 2px 8px #000}
+.section-flyer--compact{max-width:none;margin:0;border-radius:8px}
+.section-flyer--compact .section-flyer-copy{gap:6px;padding:5%;width:87%}
+.section-flyer--compact .section-flyer-copy small{font-size:clamp(8px,1vw,12px)}
+.section-flyer--compact .section-flyer-copy strong{font-size:clamp(15px,2vw,27px)}
+.cn-cards>button.cn-flyer-card,.campaign-links>button.campaign-flyer-card{padding:8px;display:flex;flex-direction:column;gap:0;min-height:0}
+.cn-flyer-card>strong,.campaign-flyer-card>strong{margin:12px 8px 0}
+.cn-flyer-card>p,.campaign-flyer-card>p{margin:8px 8px 12px}
+.cn-flyer-card>small{margin:0 8px 12px}
+.campaign-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.section-flyer{margin-bottom:16px;border-radius:8px}.section-flyer--compact{margin:0}.cn-cards>button.cn-flyer-card,.campaign-links>button.campaign-flyer-card{padding:5px}.cn-flyer-card>strong,.campaign-flyer-card>strong{font-size:14px}.section-flyer--compact .section-flyer-copy strong{font-size:clamp(14px,4vw,23px)}}

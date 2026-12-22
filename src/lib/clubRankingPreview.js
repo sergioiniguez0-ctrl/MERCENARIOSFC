@@ -4,7 +4,7 @@ import {progressiveRating,RATING_CONFIG} from './rating.js';
 import {coefficientsFor,posGroupOf} from './sportsConfig.js';
 
 const round=value=>Math.round(value*100)/100;
-export const RANKING_MIN_MATCHES=3;
+export const RANKING_MIN_MATCHES=10;
 export const RANKING_FULL_CONFIDENCE_MATCHES=5;
 export function adjustedRankingAverage(average,pj){
  if(!pj)return {confidence:0,rankingScore:0,rankingEligible:false};

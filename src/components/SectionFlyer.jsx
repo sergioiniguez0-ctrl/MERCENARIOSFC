@@ -13,11 +13,12 @@ const EXTRA={
  admin:['equipos','Administrar Mercenarios'],miclub:['album','Todos los menús']
 };
 
-export default function SectionFlyer({section,compact=false}){
+export default function SectionFlyer({section,compact=false,onOpen}){
  const exact=ART[section],entry=exact||EXTRA[section];
  if(!entry)return null;
  const [art,title]=entry;
- return <div className={`section-flyer${compact?' section-flyer--compact':''}`} aria-hidden="true">
+ const Wrapper=onOpen&&!compact?'button':'div';
+ return <Wrapper className={`section-flyer${compact?' section-flyer--compact':''}${onOpen&&!compact?' section-flyer--link':''}`} {...(onOpen&&!compact?{type:'button',onClick:onOpen,'aria-label':`Ir al menú ${title}`}:{'aria-hidden':true})}>
   {exact?<img src={`/flyers/${art}.webp`} width="752" height="324" alt="" decoding="async" loading={compact?'lazy':'eager'}/>:<div className="section-flyer-custom"><div className="section-flyer-art" style={{backgroundImage:`url(/flyers/${art}.webp)`}}/><div className="section-flyer-copy"><small>MERCENARIOS FC</small><strong>{title}</strong></div></div>}
- </div>;
+ </Wrapper>;
 }

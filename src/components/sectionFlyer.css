@@ -16,3 +16,5 @@
 .cn-flyer-card>small{margin:0 8px 12px}
 .campaign-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){.section-flyer{margin-bottom:16px;border-radius:8px}.section-flyer--compact{margin:0}.cn-cards>button.cn-flyer-card,.campaign-links>button.campaign-flyer-card{padding:5px}.cn-flyer-card>strong,.campaign-flyer-card>strong{font-size:14px}.section-flyer--compact .section-flyer-copy strong{font-size:clamp(14px,4vw,23px)}}
+
+.season button.section-flyer--link{display:block;padding:0;cursor:pointer;text-align:left;color:inherit;transition:border-color .15s,box-shadow .15s}.season button.section-flyer--link:hover{border-color:#f2d681;box-shadow:0 0 14px #b49c3e33}.season button.section-flyer--link:focus-visible{outline:3px solid #d3e9a6;outline-offset:4px}.club-section-anchor{scroll-margin-top:110px}

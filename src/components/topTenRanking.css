@@ -1,14 +1,40 @@
-.top-ten{max-width:880px}
-.top-ten-labels{display:flex;justify-content:space-between;padding:0 18px 10px 65px;color:#b4c8ac;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-.top-ten-list{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px}
-.top-ten-list>li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px;border:1px solid #2e4d37;border-radius:12px;background:linear-gradient(115deg,#16291d,#0e1b14);color:#eef4e8}
-.top-ten-list>li.top-ten-podium{border-color:#8e7947;background:linear-gradient(115deg,#343021,#112319)}
-.top-ten-place{font-size:20px;font-weight:800;color:#bed4ac;text-align:center}
-.top-ten-podium .top-ten-place{color:#edd18c}
-.top-ten-player{display:flex;align-items:center;gap:12px;min-width:0}
-.top-ten-player strong{font-size:16px;overflow-wrap:anywhere}
-.top-ten-player .pp-photo{width:40px;height:40px;flex-shrink:0}
-.top-ten-player img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.top-ten-score{font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#d3eebb;text-align:right}
-.top-ten-score small{display:block;font-size:10px;line-height:1.2;color:#b4c8ac;font-weight:500}
-@media(max-width:600px){.top-ten-list>li{grid-template-columns:25px minmax(0,1fr) auto;gap:9px;padding:12px 10px}.top-ten-labels{padding-left:44px;padding-right:10px}.top-ten-player{gap:8px}.top-ten-player strong{font-size:14px}.top-ten-player .pp-photo{width:32px;height:32px}.top-ten-place{font-size:17px}.top-ten-score{font-size:21px}}
+.ranking-interactive{max-width:880px;width:100%;min-width:0}
+.season .ranking-podium{display:block;width:100%;padding:22px 16px 15px;border:1px solid #c6aa60;border-radius:15px;background:radial-gradient(ellipse at 50% 10%,#1a673d88,transparent 68%),linear-gradient(130deg,#08180e,#101a12 60%,#183720);color:#f2f4e9;cursor:pointer;text-align:center;box-shadow:inset 0 0 0 3px #b19b4b22;transition:border-color .18s,box-shadow .18s}
+.season .ranking-podium:hover{border-color:#f6d985;box-shadow:inset 0 0 0 3px #b19b4b44,0 0 22px #426c3222}
+.season .ranking-podium:focus-visible{outline:3px solid #d5eeaa;outline-offset:4px}
+.ranking-podium-brand,.ranking-podium-title,.ranking-podium-action{display:block}
+.ranking-podium-brand{font-size:11px;letter-spacing:.16em;color:#d6c48d;font-weight:750}
+.ranking-podium-title{font-size:clamp(22px,4vw,35px);font-weight:900;line-height:1.15;margin:8px 0 23px}
+.ranking-podium-players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:650px;margin:auto}
+.ranking-podium-player{display:flex;flex-direction:column;align-items:center;min-width:0;padding:15px 5px 12px;background:linear-gradient(#25362a99,#050e0899);border:1px solid #7f8f7755;border-radius:12px 12px 3px 3px;position:relative;gap:7px}
+.ranking-place-1{order:2;padding-top:28px;border-color:#d9b65f;background:linear-gradient(#78642666,#15251abb)}
+.ranking-place-2{order:1}.ranking-place-3{order:3;border-color:#a97e53}
+.ranking-medal{position:absolute;top:-13px;border:1px solid #b9c7b1;background:#24392c;color:#f2f4e9;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;font-weight:850;font-size:14px}
+.ranking-place-1 .ranking-medal{background:#d9b65f;color:#172318;border-color:#f1d88f}
+.ranking-podium-player .pp-photo{width:clamp(48px,8vw,78px);height:clamp(48px,8vw,78px);border:2px solid #92a78a;flex-shrink:0}
+.ranking-place-1 .pp-photo{border-color:#e1bf63}
+.ranking-podium-player strong{font-size:clamp(13px,2vw,19px);line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.ranking-podium-meta{font-size:11px;color:#c4d5bd}
+.ranking-podium-player>b{font-size:clamp(20px,3vw,28px);font-variant-numeric:tabular-nums;color:#e5d499;white-space:nowrap}
+.ranking-podium-player>b small{font-size:10px;color:#c0cdb6}
+.ranking-podium-action{margin-top:17px;font-size:12px;font-weight:700;color:#d5e9b9}
+.ranking-top-ten[hidden]{display:none}
+.ranking-top-ten{margin-top:25px;animation:ranking-reveal .2s ease}
+.ranking-top-ten>h1{font-size:clamp(22px,4vw,31px);line-height:1.15;margin:0 0 16px}
+.ranking-player-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ranking-player-card{border:1px solid #3e5741;border-radius:13px;background:linear-gradient(115deg,#192e20,#102017);padding:16px;min-width:0}
+.ranking-player-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.ranking-player-place{font-size:18px;font-weight:850;color:#decb8c;min-width:23px;text-align:center}
+.ranking-player-heading .pp-photo{width:56px;height:56px;flex-shrink:0}
+.ranking-player-heading>div{min-width:0}
+.ranking-player-heading h2{font-size:19px;line-height:1.2;margin:0;overflow-wrap:anywhere;color:#f1f5ea}
+.ranking-player-heading p{display:flex;flex-wrap:wrap;gap:5px 14px;margin:7px 0 0;font-size:12px;color:#b7cbb0}
+.ranking-player-heading p b{color:#edf4e4;margin-left:3px}
+.ranking-player-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(62px,1.2fr);gap:0;margin:16px 0 0;padding-top:13px;border-top:1px solid #49644266}
+.ranking-player-stats>div{text-align:center;min-width:0}
+.ranking-player-stats dt{font-size:11px;color:#b9cbb0;line-height:1.4}
+.ranking-player-stats dd{margin:5px 0 0;font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;color:#eff5e7}
+.ranking-player-stats>div:last-child dd{color:#e5cb80}
+@keyframes ranking-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:420px){.season .ranking-podium{padding:18px 9px 13px}.ranking-podium-players{gap:7px}.ranking-podium-player{gap:6px;padding-left:3px;padding-right:3px}.ranking-podium-meta{font-size:10px}.ranking-podium-action{font-size:11px}.ranking-player-card{padding:13px 9px}.ranking-player-heading{gap:8px}.ranking-player-heading .pp-photo{width:46px;height:46px}.ranking-player-heading h2{font-size:17px}.ranking-player-heading p{font-size:11px;gap:4px 9px}.ranking-player-stats dt{font-size:10px}.ranking-player-stats dd{font-size:20px}.ranking-player-stats{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(59px,1.1fr)}}
+@media(prefers-reduced-motion:reduce){.ranking-top-ten{animation:none}.season .ranking-podium{transition:none}}

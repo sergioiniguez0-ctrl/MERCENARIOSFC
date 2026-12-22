@@ -1,7 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import './printedNewspapers.css';
 
-const editions=[{id:'merce-2026-12-19',date:'19/12/2026',title:'¡Un diez de equipo!',subtitle:'Mercenarios 10–3 Thima',pages:[
+const editions=[{id:'merce-2026-12-21',date:'21/12/2026',title:'¡Cris Prat fue imparable!',subtitle:'Team Lee 11–4 Zuko Team',pages:[
+ {src:'/newspapers/2026-12-21/cronica.png',label:'Crónica y foto de la cancha',width:1024,height:1536},
+ {src:'/newspapers/2026-12-21/uno-por-uno.png',label:'Formaciones y uno por uno',width:1024,height:1536},
+]},{id:'merce-2026-12-19',date:'19/12/2026',title:'¡Un diez de equipo!',subtitle:'Mercenarios 10–3 Thima',pages:[
  {src:'/newspapers/2026-12-19/tapa.webp',label:'Tapa',width:1130,height:1536},
  {src:'/newspapers/2026-12-19/cronica.webp',label:'Crónica y foto del equipo',width:1024,height:1536},
  {src:'/newspapers/2026-12-19/uno-por-uno.webp',label:'Formación y uno por uno',width:1024,height:1536},

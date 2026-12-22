@@ -40,3 +40,5 @@
 @media(prefers-reduced-motion:reduce){.ranking-top-ten{animation:none}.season .ranking-podium{transition:none}}
 
 .ranking-simulation-toggle{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid #718755;border-radius:10px;margin:0 0 16px;background:#182e20;font-size:14px;line-height:1.5}.ranking-simulation-toggle input{width:20px;height:20px;flex-shrink:0;accent-color:#a6d87f}.ranking-comparison{overflow-x:auto;margin:15px 0 22px;border:1px solid #4c6240;border-radius:10px}.ranking-comparison table{width:100%;border-collapse:collapse;font-size:12px}.ranking-comparison caption{text-align:left;padding:12px;font-weight:700}.ranking-comparison th,.ranking-comparison td{padding:10px 8px;text-align:right;border-bottom:1px solid #3d523666;font-variant-numeric:tabular-nums}.ranking-comparison th:first-child{text-align:left;overflow-wrap:anywhere}.ranking-comparison tbody td:last-child{color:#e5cb80}
+
+.ranking-provisional{display:block;color:#dfc78a;font-size:11px;line-height:1.4;margin-top:7px}

@@ -1,3 +1,4 @@
+import {createVideoService} from './videoService.js';
 import {buildWeeklyBest} from '../src/lib/weeklyBest.js';
 import {stickerLevel,validateStickerValue} from '../src/lib/stickerLevels.js';
 import {createSeasonService} from './seasonService.js';
@@ -17,8 +18,9 @@ const safeKey=key=>typeof key==='string'&&/^[a-zA-Z0-9_:-]{1,180}$/.test(key);
 const parse=snap=>snap.exists?JSON.parse(snap.data().value):null;
 const revision=snap=>snap.exists?(snap.data().revision||0):0;
 const publicKey=key=>PUBLIC_KEYS.includes(key)||/^awardBallots_[a-zA-Z0-9_-]+$/.test(key)||/^attendance_[a-zA-Z0-9_-]+$/.test(key);
-export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
+export function createClubHandler({db,env=process.env,now=()=>Date.now(),getVideoBucket}){
  const seasonService=createSeasonService({db,now});
+ const videos=createVideoService({db,getVideoBucket,now});
  const storage=db.collection('mercenarios').doc('shared').collection('storage');
  const credentials=db.collection('clubCredentials');
  const missionStorage={
@@ -100,6 +102,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now()}){
    const action=req.method==='GET'?req.query?.action:body.action;
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
+   if(['videoStatus','videoList','videoStart','videoFinish','videoPlay','videoDelete'].includes(action))return await videos(action,{req,res,body,session:s,origin:env.CLUB_ORIGIN||`${env.NODE_ENV==='production'?'https':'http'}://${req.headers.host}`});
    if(action==='weeklyBest'){
     if(!s)throw error('Ingresá con tu PIN para ver el ranking semanal.',401);
     if(req.method!=='GET')throw error('Esta consulta necesita GET.',405);

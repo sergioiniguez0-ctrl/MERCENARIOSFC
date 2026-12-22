@@ -4,10 +4,11 @@ import {progressiveRating,RATING_CONFIG} from './rating.js';
 import {coefficientsFor,posGroupOf} from './sportsConfig.js';
 
 const round=value=>Math.round(value*100)/100;
-// A read-only scenario: existing ranking score + each completed club match's
-// performance points. Uses the same external performance formula as weeklyBest.
+// A read-only match-weighted average of official internal performances and
+// completed club performances. Never averages two averages or counts ranking
+// confidence / informal bonuses as a match performance.
 export function clubRankingPreview(data){
- const rows=fullRanking(data.players,data.matches,data.votes).map(player=>({...player,originalScore:player.rankingScore,clubPoints:0,clubPj:0,clubGoals:0,clubAssists:0,clubMvp:0}));
+ const rows=fullRanking(data.players,data.matches,data.votes).map(player=>({...player,originalScore:player.rankingScore,internalTotal:player.history.reduce((total,match)=>total+match.performance.rating,0),internalPj:player.pj,clubPoints:0,clubPj:0,clubGoals:0,clubAssists:0,clubMvp:0}));
  const byId=new Map(rows.map(player=>[player.id,player]));
  const seen=new Set();
  for(const match of data.external||[]){
@@ -24,5 +25,5 @@ export function clubRankingPreview(data){
    if(match.figureVotingOpen===false&&(match.figureResult||[]).some(name=>[player.name,player.nickname].includes(name)))player.clubMvp++;
   }
  }
- return rows.map(player=>({...player,clubPoints:round(player.clubPoints),rankingScore:round(player.originalScore+player.clubPoints),pj:player.pj+player.clubPj,goals:player.goals+player.clubGoals,assists:player.assists+player.clubAssists})).sort((a,b)=>b.rankingScore-a.rankingScore||b.pj-a.pj||b.presenciasF56-a.presenciasF56);
+ return rows.map(player=>{const pj=player.internalPj+player.clubPj;return {...player,clubPoints:round(player.clubPoints),clubAverage:player.clubPj?round(player.clubPoints/player.clubPj):null,rankingScore:pj?round((player.internalTotal+player.clubPoints)/pj):0,pj,goals:player.goals+player.clubGoals,assists:player.assists+player.clubAssists};}).sort((a,b)=>b.rankingScore-a.rankingScore||b.pj-a.pj||b.presenciasF56-a.presenciasF56);
 }

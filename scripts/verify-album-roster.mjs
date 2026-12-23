@@ -11,3 +11,9 @@ test('ties are stable by shirt number and missing or failed photos stay out of t
 test('public album uses server order without receiving rating values, including valid zero ratings',()=>{
  const order=albumOrder(players,{a:0,b:90,c:90});assert.deepEqual(order,['b','c','a','d']);assert.deepEqual(albumCards(players,{},order).map(p=>p.id),['b','c','a']);assert.ok(albumCards(players,{},order).every(p=>!('value' in p)));
 });
+
+import {prioritizedAwards} from '../src/lib/awardPriority.js';
+test('album highlights the highest award while retaining every distinction',()=>{
+ for(const [awards,winner] of [[['F6','libres','gold','goals'],'gold'],[['F8','marca','assists'],'assists'],[['libres','F6','goals'],'goals'],[['F11','young'],'young']]){const source=awards.map(key=>({key,year:2026})),ordered=prioritizedAwards(source);assert.equal(ordered[0].key,winner);assert.equal(ordered.length,source.length);assert.deepEqual(source.map(a=>a.key),awards);}
+ assert.deepEqual(prioritizedAwards(),[]);
+});

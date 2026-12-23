@@ -1,3 +1,4 @@
+import ClassicPlayerAlbum from './ClassicPlayerAlbum.jsx';
 import AlbumSeal from './AlbumSeal.jsx';
 import {awardPresentation} from '../lib/awardPresentations.js';
 import AlbumSticker from './AlbumSticker.jsx';
@@ -19,7 +20,7 @@ import './clubExtras.css';
 import {portraits,portraitFor} from '../lib/playerPortraits.js';
 const positions={VOL:'Volante',MC:'Mediocampista',MCO:'Mediocampista ofensivo',MCD:'Mediocampista defensivo',DFC:'Defensor central',DC:'Delantero centro',EXT:'Extremo',ARQ:'Arquero',LAT:'Lateral',VOD:'Volante defensivo',VOF:'Volante ofensivo'};
 function useSpread(){const [wide,setWide]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(min-width: 1600px)').matches);useEffect(()=>{const query=window.matchMedia('(min-width: 1600px)'),change=()=>setWide(query.matches);query.addEventListener('change',change);return()=>query.removeEventListener('change',change)},[]);return wide?2:1;}
-export default function PlayerAlbum({players,matches,votes,user,onLogin,seasonData,onMedia}){
+function AdminPlayerAlbum({players,matches,votes,user,onLogin,seasonData,onMedia}){
  useEffect(()=>{if(!user){setDetailTab('profile');setSelected(null);}},[!!user]);
  const {ratings:collectionRatings,error:collectionError,reload:reloadRatings}=useStickerValues(!!user);
  const [detailTab,setDetailTab]=useState('profile');
@@ -51,3 +52,5 @@ export default function PlayerAlbum({players,matches,votes,user,onLogin,seasonDa
 }
 
 function AwardSealDetails({award}){const theme=awardPresentation(award.key);return <section className="pa-seal-details" style={{'--seal-light':theme.light,'--seal-deep':theme.deep}}><AlbumSeal award={award}/><h3>{award.title}</h3><p>Edición {award.year||2026}{award.tied?' · Premio compartido':''}</p><p>{theme.description||theme.tagline}</p></section>;}
+
+export default function PlayerAlbum(props){return props.user?.role==='admin'?<AdminPlayerAlbum {...props}/>:<ClassicPlayerAlbum {...props}/>;}

@@ -309,3 +309,10 @@ test('award formation edits are admin-only and cannot change winners or leak res
  const hidden=(await request(handler,'season',{},'p1','GET')).body.data;assert.deepEqual(hidden.awardTeamLayouts,{});assert.deepEqual(hidden.resolvedAwards,[]);
  const pub=await request(handler,'season',{revision:1,changes:{awardsResultsPublished:true}},'admin');assert.equal(pub.code,200);const visible=(await request(handler,'season',{},'p1','GET')).body.data;assert.equal(visible.resolvedAwards.find(a=>a.key==='F5').lineup[1].position,'EXT');
 });
+
+test('public album order follows collection ratings without exposing ratings or changing the roster',async()=>{
+ const {handler,db}=await fixture();store(db,'stickerValues',{p1:70,p2:92,p3:81});
+ const pub=(await request(handler,'season',{},null,'GET')).body.data;assert.deepEqual(pub.albumOrder,['p2','p3','p1']);assert.equal(pub.players.length,3);assert.ok(pub.players.every(p=>!('rating' in p)&&!('value' in p)));assert.equal('ratings' in pub,false);
+ assert.equal((await request(handler,'stickerValues',{},null,'GET')).code,401);
+ assert.equal((await request(handler,'season',{revision:0,changes:{albumOrder:['p1','p2','p3']}},'admin')).code,400);
+});

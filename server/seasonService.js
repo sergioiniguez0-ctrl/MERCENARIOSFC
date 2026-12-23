@@ -1,3 +1,4 @@
+import {albumOrder} from '../src/lib/albumRoster.js';
 import {validateAwardTeamLayout} from '../src/lib/awardTeams.js';
 import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
 import {AGE_RANGES,FORMATIONS,ROLES,validatePost,validateTeam,publicStats,nameOf} from '../src/lib/seasonPreview.js';
@@ -98,7 +99,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
  if(galaOpen(next,now))next.awardsResultsPublished=false;
  return next;
 }
-function enriched(state,players,matches,votes,magazine){return {...empty(),...state,players,matches,votes,editions:[...(state.editions||[]),...(magazine||[]).filter(e=>!(state.editions||[]).some(x=>x.id===e.id)).map(e=>({...e,published:e.status==='published'||e.published===true,body:e.body||'',deck:e.deck||''}))]};}
+function enriched(state,players,matches,votes,magazine,stickerValues={}){return {...empty(),...state,players,matches,votes,albumOrder:albumOrder(players,stickerValues),editions:[...(state.editions||[]),...(magazine||[]).filter(e=>!(state.editions||[]).some(x=>x.id===e.id)).map(e=>({...e,published:e.status==='published'||e.published===true,body:e.body||'',deck:e.deck||''}))]};}
 export function projectSeason(data,session){
  const admin=session?.role==='admin',id=session?.playerId,result=structuredClone(data),canSeeResults=admin||(!galaOpen(data)&&data.awardsResultsPublished===true);
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
@@ -112,7 +113,7 @@ export function projectSeason(data,session){
   return {...empty(),awardsOpen:galaOpen(data),awardsResultsPublished:data.awardsResultsPublished===true,awardsResultsHidden:!canSeeResults,rolesOpen:false,
    players:data.players.map(p=>pick(p,['id','name','nickname','number','position','photoUrl'])),
    matches:data.matches.map(m=>({...pick(m,['id','date','mode','teamAName','teamBName','venue']),scoreA:m.scoreA??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:m.scoreB??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),
-   votes:{},resolvedAwards:[],resolvedAwardsByYear:{},
+   votes:{},albumOrder:result.albumOrder||[],resolvedAwards:[],resolvedAwardsByYear:{},
    publicAwards:result.resolvedAwards.map(a=>pick(a,['key','title','names'])),
    external:result.external.filter(m=>m.status==='played').map(m=>pick(m,['id','date','opponent','status','for','against','venue','mode','figureResult'])),
    editions:result.editions.map(e=>pick(e,['id','date','title','deck','body','protagonist','matchId','published'])),
@@ -126,7 +127,7 @@ export function createSeasonService({db,now=Date.now}){
  const parse=s=>s.exists?JSON.parse(s.data().value):null;
  const rev=s=>s.exists?s.data().revision||0:0;
  return async({session,changes,revision,method})=>db.runTransaction(async tx=>{
-  const [ss,ps,ms,vs,mag]=await Promise.all(['season2026','players','matches','votes','magazine'].map(k=>tx.get(storage.doc(k))));
+  const [ss,ps,ms,vs,mag,sv]=await Promise.all(['season2026','players','matches','votes','magazine','stickerValues'].map(k=>tx.get(storage.doc(k))));
   const players=parse(ps)||[],matches=parse(ms)||[],votes=parse(vs)||{},state={...empty(),...(parse(ss)||{})};
   let requested=changes?structuredClone(changes):{};
   if(method==='POST'){
@@ -137,12 +138,12 @@ export function createSeasonService({db,now=Date.now}){
     const images=await Promise.all(AWARD_FLYERS.map(f=>tx.get(db.collection('clubAwardFlyers').doc(f.key))));
     if(images.some(s=>!s.exists))fail('Cargá los 12 flyers antes de habilitarlos.');
    }
-   if(requested?.honors){if(session.role!=='admin'||galaOpen(state,now()))fail('Cerrá la gala para guardar la edición.',403);const year=Number(requested.honors.at(-1)?.year);if(!Number.isInteger(year)||year<2020||year>2099||state.honors.some(e=>e.year===year)||requested.honors.length!==state.honors.length+1)fail('Edición ya guardada o inválida.');state.honors.push({year,savedAt:new Date(now()).toISOString(),awards:annualWinners(enriched(state,players,matches,votes,parse(mag)),year)});requested={...requested};delete requested.honors;}
+   if(requested?.honors){if(session.role!=='admin'||galaOpen(state,now()))fail('Cerrá la gala para guardar la edición.',403);const year=Number(requested.honors.at(-1)?.year);if(!Number.isInteger(year)||year<2020||year>2099||state.honors.some(e=>e.year===year)||requested.honors.length!==state.honors.length+1)fail('Edición ya guardada o inválida.');state.honors.push({year,savedAt:new Date(now()).toISOString(),awards:annualWinners(enriched(state,players,matches,votes,parse(mag),parse(sv)||{}),year)});requested={...requested};delete requested.honors;}
    const next=applySeasonChanges(state,requested,{session,players,matches,now:now()});
    if(Buffer.byteLength(JSON.stringify(next),'utf8')>850000)fail('La edición llegó al límite de tamaño. Archivá el contenido antes de agregar más.');
    tx.set(storage.doc('season2026'),{value:JSON.stringify(next),revision:rev(ss)+1,updatedAt:now()});
-   return {data:projectSeason(enriched(next,players,matches,votes,parse(mag)),session),revision:rev(ss)+1};
+   return {data:projectSeason(enriched(next,players,matches,votes,parse(mag),parse(sv)||{}),session),revision:rev(ss)+1};
   }
-  return {data:projectSeason(enriched(state,players,matches,votes,parse(mag)),session),revision:rev(ss)};
+  return {data:projectSeason(enriched(state,players,matches,votes,parse(mag),parse(sv)||{}),session),revision:rev(ss)};
  });
 }

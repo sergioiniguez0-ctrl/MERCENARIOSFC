@@ -28,3 +28,23 @@ test('every annual prize, team format and specialist has its own presentation id
  assert.deepEqual(AWARD_PRESENTATIONS.map(a=>a.key).sort(),expected.sort());
  assert.equal(new Set(AWARD_PRESENTATIONS.map(a=>`${a.icon}:${a.light}:${a.deep}`)).size,expected.length);
 });
+
+test('presenter is admin-only, ends with gold and never publishes or mutates results',async()=>{
+ const {presenterQueue,GALA_DELIVERY_ORDER,galaSummaryRows}=await import('../src/lib/galaPresenter.js');
+ const award=key=>({key,title:key,ids:['p1'],names:['Uno'],count:1});
+ const snapshot={...data,awardsResultsPreview:true,resolvedAwardsByYear:{2026:['gold','coach','F5','goals','young','marca','assists'].map(award)}};
+ const before=JSON.stringify(snapshot);
+ assert.deepEqual(presenterQueue(snapshot,null),[]);
+ assert.deepEqual(presenterQueue(snapshot,{role:'player'}),[]);
+ assert.deepEqual(presenterQueue(snapshot,{role:'admin'}).map(a=>a.key),['F5','marca','coach','assists','goals','young','gold']);
+ assert.deepEqual(presenterQueue({...snapshot,awardsResultsHidden:true},{role:'admin'}),[]);
+ assert.deepEqual(presenterQueue({...snapshot,awardsOpen:true},{role:'admin'}),[]);
+ assert.deepEqual(presenterQueue(snapshot,{role:'admin'},2025),[]);
+ assert.equal(GALA_DELIVERY_ORDER.length,new Set(GALA_DELIVERY_ORDER).size);
+ assert.equal(JSON.stringify(snapshot),before);
+ assert.equal(snapshot.awardsResultsPublished,false);
+ const team={...award('F8'),team:true,benchNames:['Dos','Tres']};
+ assert.deepEqual(galaSummaryRows([team,{...tied}])[0].names,['Uno','Dos','Tres']);
+ assert.deepEqual(galaSummaryRows([tied])[0].names,['Uno','Dos']);
+ assert.deepEqual(galaSummaryRows([{key:'goal',ids:['post'],names:['Golazo']}],{players:[{id:'p1',name:'Jugador',nickname:'Uno'}],posts:[{id:'post',protagonistIds:['p1']} ]})[0].names,['Uno','Golazo']);
+});

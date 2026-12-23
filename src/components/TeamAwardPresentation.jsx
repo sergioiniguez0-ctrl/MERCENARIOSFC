@@ -6,10 +6,10 @@ import {AWARD_POSITIONS} from '../lib/awardTeams.js';
 import {clubApi} from '../lib/clubApi.js';
 import './teamAwardPresentation.css';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-export default function TeamAwardPresentation({award,data,year,motion,onSaved}){
+export default function TeamAwardPresentation({award,data,year,motion,onSaved,readOnly=false}){
  const reduced=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const [revealed,setRevealed]=useState(reduced?award.ids.length:0),[editing,setEditing]=useState(false),[layout,setLayout]=useState(award.lineup),[active,setActive]=useState(award.lineup[0]?.playerId),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const pitch=useRef(null),drag=useRef(null),total=award.lineup.length+award.benchIds.length,admin=data.awardsResultsPreview===true,selected=layout.find(p=>p.playerId===active);
+ const pitch=useRef(null),drag=useRef(null),total=award.lineup.length+award.benchIds.length,admin=!readOnly&&data.awardsResultsPreview===true,selected=layout.find(p=>p.playerId===active);
  useEffect(()=>setLayout(award.lineup),[JSON.stringify(award.lineup)]);
  useEffect(()=>{if(editing||!motion||revealed>=total)return;const timer=setTimeout(()=>setRevealed(n=>Math.min(total,n+1)),1000);return()=>clearTimeout(timer);},[revealed,total,motion,editing]);
  const person=id=>data.players.find(p=>p.id===id),known=(id,index)=>editing||index<revealed;

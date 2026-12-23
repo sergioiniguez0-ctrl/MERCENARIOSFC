@@ -9,7 +9,7 @@ import AwardCover from './AwardCover.jsx';
 import './awardCeremony.css';
 
 function Fireworks(){return <div className="walkout-fireworks" aria-hidden="true">{[0,1,2,3].map(burst=><div key={burst} className={`walkout-burst burst-${burst}`}>{Array.from({length:16},(_,i)=><i key={i} style={{'--angle':`${i*22.5}deg`,'--delay':`${burst*.65}s`}}/>)}</div>)}</div>;}
-function Walkout({award,data,awardKey,year,motion}){
+export function Walkout({award,data,awardKey,year,motion}){
  const reduced=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const [step,setStep]=useState(reduced?3:0);
  useEffect(()=>{if(step>=3||!motion)return;const timer=setTimeout(()=>setStep(n=>n+1),[900,1100,1000][step]);return()=>clearTimeout(timer);},[step,motion]);

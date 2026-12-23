@@ -5,3 +5,25 @@
 @keyframes walkout-spotlight{from{transform:rotate(calc(var(--beam-angle) - 15deg))}to{transform:rotate(calc(var(--beam-angle) + 15deg))}}@keyframes walkout-smoke{from{transform:translate(-10%,10%) scale(.9)}to{transform:translate(18%,-12%) scale(1.25)}}@keyframes walkout-shine{0%,35%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}@keyframes walkout-dust{to{background-position:0 -340px}}@keyframes walkout-burst{0%,8%{opacity:0;transform:rotate(var(--angle)) translateY(0)}15%{opacity:.9}50%,100%{opacity:0;transform:rotate(var(--angle)) translateY(-110px)}}
 @media(max-width:480px){.ceremony-header{padding:24px 38px 10px}.ceremony-header h2{font-size:24px}.walkout{padding:26px 12px;min-height:510px}.walkout-card{padding:25px 16px 22px;width:88%;min-height:410px;border-radius:40px 40px 20px 20px}.walkout-card-top{margin-bottom:12px}.walkout-announcement{font-size:9px;letter-spacing:.16em}.walkout-team .ap-team{grid-template-columns:repeat(3,minmax(0,1fr))}.walkout-identity .ap-person .pp-photo.large{width:84px;height:100px}.walkout-identity .ap-person figcaption{font-size:20px}.walkout-team .ap-team .pp-photo.large{width:56px;height:68px}.walkout-team .ap-team .ap-person figcaption{font-size:12px}.ceremony-actions .s-button{font-size:12px!important;padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.award-ceremony *{animation:none!important;transition:none!important}.walkout-tunnel,.walkout-fireworks{display:none}.walkout-card{opacity:1;transform:none;filter:none}.walkout-identity{opacity:1;max-height:none;transform:none}}
+
+/* Give the winning portraits most of the card, including shared awards on phones. */
+.walkout:not(.walkout-team) .walkout-card{width:min(540px,96%)}
+.walkout-identity .ap-winners{gap:14px;align-items:flex-start;margin:20px 0 16px}
+.walkout-identity .ap-winners .ap-person{flex:1 1 120px;width:100%;max-width:240px;min-width:0}
+.walkout-identity .ap-winners .ap-person .pp-photo.large{width:100%;height:auto;aspect-ratio:4/5;max-width:240px;border-radius:18px}
+.walkout-card-top{margin-bottom:10px}
+.walkout-card>.award-cover.compact{gap:6px}
+.walkout-card>.award-cover.compact .award-cover-badge{width:46px;height:46px;margin-bottom:0}
+.walkout-card>.award-cover.compact .award-cover-badge svg{width:29px;height:29px}
+.walkout-team .ap-team .ap-ties{width:100%}
+.walkout-team .ap-team .ap-person{flex:1 1 72px;width:100%;max-width:120px}
+.walkout-team .ap-team .ap-person .pp-photo.large{width:100%;height:auto;max-width:100px;aspect-ratio:4/5}
+@media(max-width:480px){
+ .walkout:not(.walkout-team) .walkout-card{padding:22px 12px;width:96%}
+ .walkout-identity .ap-winners{gap:12px}
+ .walkout-identity .ap-winners .ap-person{flex-basis:112px;max-width:220px}
+ .walkout-identity .ap-winners .ap-person figcaption{font-size:22px}
+ .walkout-team .ap-team{gap:18px 8px}
+ .walkout-team .ap-team .ap-person{flex-basis:64px}
+ .walkout-team .ap-team .ap-person .pp-photo.large{max-width:88px}
+}

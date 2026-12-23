@@ -48,3 +48,14 @@ test('presenter is admin-only, ends with gold and never publishes or mutates res
  assert.deepEqual(galaSummaryRows([tied])[0].names,['Uno','Dos']);
  assert.deepEqual(galaSummaryRows([{key:'goal',ids:['post'],names:['Golazo']}],{players:[{id:'p1',name:'Jugador',nickname:'Uno'}],posts:[{id:'post',protagonistIds:['p1']} ]})[0].names,['Uno','Golazo']);
 });
+
+test('presenter fits the whole rendered scene at desktop, small-window and phone sizes',async()=>{
+ const {presenterSceneScale}=await import('../src/lib/presenterViewport.js');
+ for(const [width,height] of [[1900,820],[1320,540],[990,520],[720,280],[370,540],[3800,1800]])for(const [sceneWidth,sceneHeight] of [[1100,670],[1100,820],[720,1020],[1100,500]]){const scale=presenterSceneScale(width,height,sceneWidth,sceneHeight);assert.ok(scale>0&&scale<=2);assert.ok(sceneWidth*scale<=width-8+.001);assert.ok(sceneHeight*scale<=height-8+.001);}
+ assert.equal(presenterSceneScale(0,500,1100,700),0);assert.equal(presenterSceneScale(1000,500,0,700),0);assert.equal(presenterSceneScale(NaN,500,1100,700),0);
+});
+test('final presenter pages keep all winners without requiring a long scrolling summary',async()=>{
+ const {presenterSummaryPages}=await import('../src/lib/presenterViewport.js');
+ const rows=Array.from({length:25},(_,i)=>({key:String(i),names:['Uno','Dos']})),pages=presenterSummaryPages(rows);
+ assert.equal(pages.length,5);assert.ok(pages.every(page=>page.length<=6));assert.deepEqual(pages.flat(),rows);assert.deepEqual(presenterSummaryPages([]),[]);assert.equal(presenterSummaryPages(rows,0).length,5);
+});

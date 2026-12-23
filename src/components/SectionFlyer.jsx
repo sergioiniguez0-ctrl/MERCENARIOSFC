@@ -3,7 +3,7 @@ import './sectionFlyer.css';
 
 const ART={album:['album','Álbum de jugadores'],diario:['diario','Diario Mercenario'],ranking:['ranking','Ranking y estadísticas'],estadisticas:['ranking','Ranking y estadísticas'],equipos:['equipos','Armá tu equipo'],premios:['gala','Gala 2026'],camiseta:['clubes','Contra otros clubes']};
 const EXTRA={
- inicio:['clubes','Mercenarios FC'],multimedia:['clubes','Multimedia'],resultados:['clubes','Resultados'],
+ vestuario:['album','Ingresar al vestuario'],inicio:['clubes','Inicio'],multimedia:['clubes','Multimedia'],resultados:['clubes','Resultados'],
  temporada:['album','El año del grupo'],mianio:['album','Mi año'],perfil:['album','Mi perfil'],
  semanal:['gala','Lo mejor de la semana'],evolucion:['ranking','Evolución'],logros:['gala','Logros'],
  previa:['equipos','La previa'],fecha:['diario','Lo que dejó la fecha'],phrases:['diario','Frase de la fecha'],

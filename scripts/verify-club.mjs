@@ -33,7 +33,7 @@ async function fixture(){const db=new FakeDb();store(db,'players',roster);await 
 const cookie=role=>`club_session=${signSession(role==='admin'?{role:'admin'}:{role:'player',playerId:role,version:1},env.CLUB_SESSION_SECRET,1000000)}`;
 async function request(handler,action,data={},who=null,method='POST'){
  const req={method,headers:{'content-type':'application/json',host:'club.test',origin:'https://club.test',cookie:who?cookie(who):'', 'x-forwarded-for':'127.0.0.1'},body:{action,...data},query:{action,...data}};
- const res={code:200,headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(v){this.body=v;return this;}};
+ const res={code:200,headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(v){this.body=v;return this;},end(v){this.body=v;return this;}};
  await handler(req,res);return res;
 }
 test('PIN has unique salted hashes and sessions reject tampering/expiry',async()=>{const a=await hashPin('012345'),b=await hashPin('012345');assert.notEqual(a.hash,b.hash);assert.equal(await verifyPin('012345',a),true);assert.equal(await verifyPin('012346',a),false);assert.equal(await verifyPin('1234',a),false);const token=signSession({role:'player',playerId:'p1'},env.CLUB_SESSION_SECRET,1000);assert.equal(readSession(token,env.CLUB_SESSION_SECRET,1001).playerId,'p1');assert.equal(readSession(token+'x',env.CLUB_SESSION_SECRET,1001),null);assert.equal(readSession(token,env.CLUB_SESSION_SECRET,8*86400000),null);});
@@ -241,4 +241,29 @@ test('weekly ranking protects access and exposes only mission counts, not secret
  assert.equal((await request(handler,'weeklyBest',{date:'1970-02-31'},'p1','GET')).code,400);
  assert.equal((await request(handler,'weeklyBest',args,'p1')).code,405);
  const r=await request(handler,'weeklyBest',args,'p1','GET');assert.equal(r.code,200);assert.equal(r.body.ranking.find(p=>p.id==='p1').missions,1);assert.equal(JSON.stringify(r.body).includes('SECRET'),false);assert.equal(JSON.stringify(r.body).includes('figureVotes'),false);
+});
+
+
+test('award flyers stay private until an administrator explicitly publishes them',async()=>{
+ const {handler,db}=await fixture();
+ const {readFile}=await import('node:fs/promises');
+ const image='data:image/webp;base64,'+(await readFile(new URL('../public/flyers/gala.webp',import.meta.url))).toString('base64');
+ const upload=(who,key='gold',value=image)=>request(handler,'awardFlyerUpload',{key,image:value},who);
+ assert.equal((await upload(null)).code,403);assert.equal((await upload('p1')).code,403);
+ assert.equal((await upload('admin','../gold')).code,404);assert.equal((await upload('admin','gold','data:image/webp;base64,YWJj')).code,400);
+ assert.equal((await request(handler,'season',{changes:{galaFlyersPublished:true},revision:0},'admin')).code,400);
+ const {AWARD_FLYERS:flyers}=await import('../src/lib/awardFlyers.js');
+ for(const f of flyers)assert.equal((await upload('admin',f.key)).code,200);
+ const get=(who,key='gold')=>request(handler,'awardFlyer',{key},who,'GET');
+ for(const who of [null,'p1','p2'])assert.equal((await get(who)).code,403);
+ const preview=await get('admin');assert.equal(preview.code,200);assert.ok(Buffer.isBuffer(preview.body));assert.equal(preview.body.toString('ascii',8,12),'WEBP');assert.equal(preview.headers['Cache-Control'],'private, no-store');
+ assert.equal((await get('admin','../gold')).code,404);
+ assert.equal((await request(handler,'season',{changes:{galaFlyersPublished:true},revision:0},'p1')).code,403);
+ assert.equal((await request(handler,'season',{changes:{galaFlyersPublished:'true'},revision:0},'admin')).code,400);
+ const publish=await request(handler,'season',{changes:{galaFlyersPublished:true},revision:0},'admin');assert.equal(publish.code,200);assert.equal((await upload('admin')).code,409);
+ for(const who of [null,'p1','p2'])assert.equal((await get(who)).code,200);
+ const hide=await request(handler,'season',{changes:{galaFlyersPublished:false},revision:publish.body.revision},'admin');assert.equal(hide.code,200);
+ assert.equal((await get('p1')).code,403);assert.equal((await get(null)).code,403);assert.equal((await get('admin')).code,200);
+ const {AWARD_FLYERS}=await import('../src/lib/awardFlyers.js');
+ for(const f of AWARD_FLYERS)assert.equal((await get('admin',f.key)).code,200,f.title);
 });

@@ -1,3 +1,4 @@
+import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
 import {AGE_RANGES,FORMATIONS,ROLES,validatePost,validateTeam,publicStats,nameOf} from '../src/lib/seasonPreview.js';
 import {annualWinners,galaOpen} from '../src/lib/yearEnd.js';
 import {normalizeProfile,assertRoster} from '../src/lib/playerProfile.js';
@@ -5,7 +6,7 @@ const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const safeId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(id);
-const empty=()=>({ballots:{},specialists:{},teams:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,rolesOpen:true,galaDeadline:'',attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
+const empty=()=>({ballots:{},specialists:{},teams:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
 const allowed=new Set(Object.keys(empty()));
 const privateKeys=['ballots','specialists','teams'];
 function onlyOwn(old,next,id,validate){
@@ -73,7 +74,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
   if(key==='external'&&!admin){member();if(!Array.isArray(value)||value.length!==state.external.length)fail('Solo el administrador carga partidos.',403);next.external=state.external.map(m=>{const submitted=value.find(v=>v.id===m.id);const clean=x=>{const {responses,figureVotes,figureResult,figureTotal,...rest}=x||{};return rest;};if(!submitted||!same(clean(m),clean(submitted)))fail('Partido inválido.',403);const figureVotes=onlyOwn(m.figureVotes||{},submitted.figureVotes||{},id,v=>{if(m.status!=='played'||m.figureVotingOpen===false)fail('La votación está cerrada.',409);if(!m.participantIds.includes(v)&&!(m.guests||[]).some(n=>`guest:${n}`===v))fail('Elegí a alguien que jugó.');});return {...m,figureVotes,responses:onlyOwn(m.responses||{},submitted.responses||{},id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Respuesta inválida.');})};});continue;}
   if(!admin)fail('Solo el administrador puede modificar ese registro.',403);
   if(key==='honors')fail('El historial se genera al cerrar la gala; no acepta resultados enviados por el navegador.');
-  if(['awardsOpen','rolesOpen'].includes(key)){if(typeof value!=='boolean')fail('Estado inválido.');}
+  if(['awardsOpen','rolesOpen','galaFlyersPublished'].includes(key)){if(typeof value!=='boolean')fail('Estado inválido.');}
   if(key==='galaDeadline'&&value!==''&&(!Number.isFinite(Date.parse(value))||typeof value!=='string'))fail('Fecha de cierre inválida.');
   if(key==='external'){
    if(!Array.isArray(value)||value.length>1000)fail('Partidos externos inválidos.');
@@ -124,6 +125,11 @@ export function createSeasonService({db,now=Date.now}){
   if(method==='POST'){
    if(!session)fail('Ingresá al club.',401);
    if(revision!==rev(ss))fail('El club cambió. Recargamos los datos; intentá de nuevo.',409);
+   if(requested?.galaFlyersPublished===true){
+    if(session.role!=='admin')fail('Solo el administrador puede habilitar los flyers.',403);
+    const images=await Promise.all(AWARD_FLYERS.map(f=>tx.get(db.collection('clubAwardFlyers').doc(f.key))));
+    if(images.some(s=>!s.exists))fail('Cargá los 12 flyers antes de habilitarlos.');
+   }
    if(requested?.honors){if(session.role!=='admin'||galaOpen(state,now()))fail('Cerrá la gala para guardar la edición.',403);const year=Number(requested.honors.at(-1)?.year);if(!Number.isInteger(year)||year<2020||year>2099||state.honors.some(e=>e.year===year)||requested.honors.length!==state.honors.length+1)fail('Edición ya guardada o inválida.');state.honors.push({year,savedAt:new Date(now()).toISOString(),awards:annualWinners(enriched(state,players,matches,votes,parse(mag)),year)});requested={...requested};delete requested.honors;}
    const next=applySeasonChanges(state,requested,{session,players,matches,now:now()});
    if(Buffer.byteLength(JSON.stringify(next),'utf8')>850000)fail('La edición llegó al límite de tamaño. Archivá el contenido antes de agregar más.');

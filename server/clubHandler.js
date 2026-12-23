@@ -1,3 +1,4 @@
+import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
 import {createVideoService} from './videoService.js';
 import {buildWeeklyBest} from '../src/lib/weeklyBest.js';
 import {stickerLevel,validateStickerValue} from '../src/lib/stickerLevels.js';
@@ -103,6 +104,36 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now(),getVide
    const s=await session(req);
    const requirePost=()=>{if(req.method!=='POST')throw error('Esta acción necesita POST.',405);};
    if(['videoStatus','videoList','videoStart','videoFinish','videoPlay','videoDelete'].includes(action))return await videos(action,{req,res,body,session:s,origin:env.CLUB_ORIGIN||`${env.NODE_ENV==='production'?'https':'http'}://${req.headers.host}`});
+   if(action==='awardFlyerUpload'){
+    requirePost();requireAdmin(s);
+    if(!AWARD_FLYERS.some(f=>f.key===body.key))throw error('Flyer inexistente.',404);
+    const match=/^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(body.image||'');
+    if(!match||match[1].length>700000)throw error('Usá una imagen WebP de hasta 500 KB.');
+    const image=Buffer.from(match[1],'base64');
+    if(image.length<20||image.length>500000||image.toString('ascii',0,4)!=='RIFF'||image.toString('ascii',8,12)!=='WEBP'||image.readUInt32LE(4)!==image.length-8)throw error('Imagen WebP inválida.');
+    await db.runTransaction(async tx=>{
+     const state=parse(await tx.get(storage.doc('season2026')));
+     if(state?.galaFlyersPublished===true)throw error('Ocultá los flyers antes de reemplazarlos.',409);
+     tx.set(db.collection('clubAwardFlyers').doc(body.key),{image:match[1],updatedAt:now()});
+    });
+    return res.status(200).json({saved:body.key});
+   }
+   if(action==='awardFlyer'){
+    if(req.method!=='GET')throw error('Esta consulta necesita GET.',405);
+    const key=req.query?.key;
+    if(!AWARD_FLYERS.some(f=>f.key===key))throw error('Flyer inexistente.',404);
+    if(s?.role!=='admin'){
+     const state=parse(await storage.doc('season2026').get());
+     if(state?.galaFlyersPublished!==true)throw error('Flyers disponibles solo para el administrador.',403);
+    }
+    const snap=await db.collection('clubAwardFlyers').doc(key).get();
+    if(!snap.exists)throw error('Todavía no se cargó este flyer.',404);
+    const image=Buffer.from(snap.data().image,'base64');
+    res.setHeader('Content-Type','image/webp');
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('Vary','Cookie');
+    return res.status(200).end(image);
+   }
    if(action==='weeklyBest'){
     if(!s)throw error('Ingresá con tu PIN para ver el ranking semanal.',401);
     if(req.method!=='GET')throw error('Esta consulta necesita GET.',405);

@@ -9,3 +9,5 @@ export function sponsorsForPage(page='inicio',slot='inline'){
  if(page==='reglas'&&slot==='footer')selected[selected.length-1]='Neko Impresiones';
  return selected.flatMap(name=>name==='SebasmanuDJ'?[name,'SM Producciones']:[name]);
 }
+
+export function consolidatedSponsorsForPage(page='inicio'){return [...new Set(['banner','inline','footer'].flatMap(slot=>sponsorsForPage(page,slot)))];}

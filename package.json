@@ -7,7 +7,7 @@
     "dev": "node scripts/dev-server.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test scripts/verify-club.mjs scripts/verify-award-ceremony.mjs scripts/verify-award-teams.mjs scripts/verify-album-roster.mjs",
+    "test": "node --test scripts/verify-club.mjs scripts/verify-award-ceremony.mjs scripts/verify-award-teams.mjs scripts/verify-album-roster.mjs scripts/verify-navigation.mjs",
     "verify:legacy": "node scripts/verify-rating.mjs && node scripts/verify-market-value.mjs && node scripts/verify-commitment.mjs && node scripts/verify-potrero-paths.mjs && node scripts/verify-secret-missions-engine.mjs && node scripts/verify-secret-missions-store.mjs",
     "verify:upgrade": "node scripts/verify-upgrade.mjs",
     "verify:missions": "node scripts/verify-easy-missions.mjs",

@@ -13,7 +13,7 @@ export default function AlbumSticker({player,rating,publicView,totals,awardKey,o
     <button type="button" className="pa-turn-photo" onClick={()=>setFlipped(true)} aria-label={`Dar vuelta la figurita de ${p.name}`} aria-pressed={false}>
      <div className="pa-portrait"><img src={p.photo} alt={`${p.name} con la camiseta de Mercenarios FC`} loading={eager?'eager':'lazy'} onError={()=>onImageError(p.id)}/>{!publicView&&rating&&<span className="pa-collection-value" aria-label={`Valoración ${rating.value}`}>{rating.value}</span>}<span className="pa-position">{p.position||'—'}</span><span className="pa-turn-hint"><RotateCw size={13}/> Dar vuelta</span></div>
     </button>
-    {!!p.distinctions?.length&&<div className="pa-award-seals">{[...p.distinctions].sort((a,b)=>(a.key===awardKey?-1:b.key===awardKey?1:0)).map(a=><AlbumSeal key={`${a.year}:${a.key}`} award={a} playerName={p.name} onClick={()=>onAward(p,a)}/>)}</div>}
+    <div className="pa-award-seals">{p.distinctions?.length?[...p.distinctions].sort((a,b)=>(a.key===awardKey?-1:b.key===awardKey?1:0)).map(a=><AlbumSeal key={`${a.year}:${a.key}`} award={a} playerName={p.name} onClick={()=>onAward(p,a)}/>):<AlbumSeal season playerName={p.name} onClick={()=>onDetails(p)}/>}</div>
    </div>
    <div className="pa-card-back" aria-hidden={!flipped||undefined} inert={!flipped?'':undefined}>
     <span className="pa-back-edition">MERCENARIOS FC · 2026</span><img src="/escudo-circular.webp" alt="" className="pa-back-crest"/><strong>{p.name}</strong><span className="pa-back-position">#{p.number??'—'} · {p.position||'Jugador'}</span>
@@ -23,6 +23,6 @@ export default function AlbumSticker({player,rating,publicView,totals,awardKey,o
     <button type="button" className="pa-turn-return" onClick={()=>setFlipped(false)} aria-label={`Volver al frente de ${p.name}`}><RotateCw size={14}/> Volver al frente</button>
    </div>
   </div>
-  <div className="pa-card-footer"><span>{p.number??'—'}</span><button type="button" className="pa-name-button" onClick={()=>onDescription(p)} aria-label={`Leer descripción de ${p.name}`}>{p.name}</button><AlbumSeal season playerName={p.name} onClick={()=>onDetails(p)}/></div>
+  <div className="pa-card-footer"><span>{p.number??'—'}</span><button type="button" className="pa-name-button" onClick={()=>onDescription(p)} aria-label={`Leer descripción de ${p.name}`}>{p.name}</button>{!!p.distinctions?.length&&<AlbumSeal season playerName={p.name} onClick={()=>onDetails(p)}/>}</div>
  </article>;
 }

@@ -3,7 +3,8 @@ import {createPortal} from 'react-dom';
 import {ceremonyAward} from '../lib/awardCeremony.js';
 import {awardPresentation,presentationStyle} from '../lib/awardPresentations.js';
 import {galaOpen,galaResultsVisible} from '../lib/yearEnd.js';
-import AwardPeople from './AwardPeople.jsx';
+import IndividualAwardPlate from './IndividualAwardPlate.jsx';
+import TeamAwardPresentation from './TeamAwardPresentation.jsx';
 import AwardCover from './AwardCover.jsx';
 import './awardCeremony.css';
 
@@ -19,11 +20,11 @@ function Walkout({award,data,awardKey,year,motion}){
    <div className="walkout-card-shine" aria-hidden="true"/>
    <div className="walkout-card-top"><img src="/escudo-circular.webp" alt="Escudo Mercenarios FC"/><span>EDICIÓN {year}</span></div>
    <AwardCover awardKey={awardKey} year={year} compact/>
-   <section className="walkout-identity" aria-label="Ganadores del premio" aria-hidden={step<3||undefined}>
-    <AwardPeople award={award} data={data}/>
+   <section className="walkout-identity" aria-label="Ganadores del premio" aria-hidden={step<3||undefined} inert={step<3?'':undefined}>
+    <IndividualAwardPlate award={award} data={data} year={year}/>
     <p className="walkout-count">{award.automatic?`${award.count} ${award.key==='goals'?'GOLES':award.key==='assists'?'ASISTENCIAS':'PRESENCIAS'}`:award.team?`${award.count} EQUIPOS ENVIADOS`:`${award.count} VOTOS${award.tied?' POR GANADOR':''}`}</p>
     {award.team&&<p className="walkout-tie-note">Los empates comparten su puesto.</p>}
-    <p className="walkout-signature">UNA CAMISETA. NUESTRA HISTORIA.</p>
+    <p className="walkout-signature">{awardPresentation(awardKey).tagline}</p>
    </section>
    {step<3&&<div className="walkout-mystery" aria-hidden="true"><span>✦</span><i/><i/><i/></div>}
   </div>
@@ -33,13 +34,14 @@ function Walkout({award,data,awardKey,year,motion}){
 }
 export function AwardCeremony({awardKey,data,year=2026,onClose}){
  const dialog=useRef(null),titleId=useId(),[replay,setReplay]=useState(0),[motion,setMotion]=useState(true);
- const award=ceremonyAward(data,awardKey,year),theme=awardPresentation(awardKey);
+ const [snapshot,setSnapshot]=useState(data);useEffect(()=>setSnapshot(data),[data]);
+ const award=ceremonyAward(snapshot,awardKey,year),theme=awardPresentation(awardKey);
  useEffect(()=>{const previous=document.activeElement,overflow=document.body.style.overflow;dialog.current?.showModal();document.body.style.overflow='hidden';return()=>{document.body.style.overflow=overflow;previous?.focus?.();};},[]);
  return createPortal(<dialog ref={dialog} className="award-ceremony" style={presentationStyle(awardKey)} aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
   <div className="ceremony-stage">
    <button className="ceremony-close" type="button" autoFocus onClick={onClose} aria-label="Cerrar premiación">✕</button>
-   <header className="ceremony-header"><p>MERCENARIOS FC · GALA {year}</p>{data.awardsResultsPreview&&!data.awardsResultsPublished&&<span className="ceremony-private">VISTA PRIVADA DEL ADMINISTRADOR</span>}<h2 id={titleId}>{theme.title}</h2></header>
-   {award?<Walkout key={`${replay}:${awardKey}`} award={award} data={data} awardKey={awardKey} year={year} motion={motion}/>:<section className="ceremony-reserved"><AwardCover awardKey={awardKey} year={year}/><h3>{!galaResultsVisible(data)?galaOpen(data)?'La votación sigue abierta':'Resultados reservados':'Sin ganador registrado'}</h3><p>{!galaResultsVisible(data)?'La premiación se revela cuando el administrador publique los resultados.':'Esta categoría todavía no tiene un ganador con votos o registros válidos.'}</p></section>}
+   <header className="ceremony-header"><p>MERCENARIOS FC · GALA {year}</p>{snapshot.awardsResultsPreview&&!snapshot.awardsResultsPublished&&<span className="ceremony-private">VISTA PRIVADA DEL ADMINISTRADOR</span>}<h2 id={titleId}>{theme.title}</h2>{award?.team&&<p className="ceremony-category-description">{theme.description}</p>}</header>
+   {award?award.team&&award.lineup?<TeamAwardPresentation key={`${replay}:${awardKey}`} award={award} data={snapshot} year={year} motion={motion} onSaved={setSnapshot}/>:<Walkout key={`${replay}:${awardKey}`} award={award} data={snapshot} awardKey={awardKey} year={year} motion={motion}/>:<section className="ceremony-reserved"><AwardCover awardKey={awardKey} year={year}/><h3>{!galaResultsVisible(data)?galaOpen(data)?'La votación sigue abierta':'Resultados reservados':'Sin ganador registrado'}</h3><p>{!galaResultsVisible(data)?'La premiación se revela cuando el administrador publique los resultados.':'Esta categoría todavía no tiene un ganador con votos o registros válidos.'}</p></section>}
    <footer className="ceremony-footer">{award&&<div className="ceremony-actions"><button type="button" className="s-button" onClick={()=>{setMotion(true);setReplay(n=>n+1);dialog.current?.scrollTo({top:0,behavior:'auto'});}}>Repetir presentación</button><button type="button" className="s-button secondary" aria-pressed={!motion} onClick={()=>setMotion(v=>!v)}>{motion?'Pausar animación':'Activar animación'}</button></div>}<button className="ceremony-back" type="button" onClick={onClose}>Volver a los premios</button></footer>
   </div>
  </dialog>,document.body);

@@ -1,3 +1,4 @@
+import {validateAwardTeamLayout} from '../src/lib/awardTeams.js';
 import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
 import {AGE_RANGES,FORMATIONS,ROLES,validatePost,validateTeam,publicStats,nameOf} from '../src/lib/seasonPreview.js';
 import {annualWinners,galaOpen} from '../src/lib/yearEnd.js';
@@ -6,7 +7,7 @@ const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const safeId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(id);
-const empty=()=>({ballots:{},specialists:{},teams:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,awardsResultsPublished:false,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
+const empty=()=>({ballots:{},specialists:{},teams:{},awardTeamLayouts:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,awardsResultsPublished:false,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
 const allowed=new Set(Object.keys(empty()));
 const privateKeys=['ballots','specialists','teams'];
 function onlyOwn(old,next,id,validate){
@@ -73,6 +74,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
   if(key==='attendance'){member();next.attendance=onlyOwn(state.attendance,value,id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Asistencia inválida.');});continue;}
   if(key==='external'&&!admin){member();if(!Array.isArray(value)||value.length!==state.external.length)fail('Solo el administrador carga partidos.',403);next.external=state.external.map(m=>{const submitted=value.find(v=>v.id===m.id);const clean=x=>{const {responses,figureVotes,figureResult,figureTotal,...rest}=x||{};return rest;};if(!submitted||!same(clean(m),clean(submitted)))fail('Partido inválido.',403);const figureVotes=onlyOwn(m.figureVotes||{},submitted.figureVotes||{},id,v=>{if(m.status!=='played'||m.figureVotingOpen===false)fail('La votación está cerrada.',409);if(!m.participantIds.includes(v)&&!(m.guests||[]).some(n=>`guest:${n}`===v))fail('Elegí a alguien que jugó.');});return {...m,figureVotes,responses:onlyOwn(m.responses||{},submitted.responses||{},id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Respuesta inválida.');})};});continue;}
   if(!admin)fail('Solo el administrador puede modificar ese registro.',403);
+  if(key==='awardTeamLayouts')validateAwardTeamLayout(value,next,players);
   if(key==='honors')fail('El historial se genera al cerrar la gala; no acepta resultados enviados por el navegador.');
   if(['awardsOpen','awardsResultsPublished','rolesOpen','galaFlyersPublished'].includes(key)){if(typeof value!=='boolean')fail('Estado inválido.');}
   if(key==='galaDeadline'&&value!==''&&(!Number.isFinite(Date.parse(value))||typeof value!=='string'))fail('Fecha de cierre inválida.');
@@ -100,6 +102,7 @@ function enriched(state,players,matches,votes,magazine){return {...empty(),...st
 export function projectSeason(data,session){
  const admin=session?.role==='admin',id=session?.playerId,result=structuredClone(data),canSeeResults=admin||(!galaOpen(data)&&data.awardsResultsPublished===true);
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
+ if(!canSeeResults){result.awardTeamLayouts={};}
  if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026);
  const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];
  if(!admin){for(const key of privateKeys)result[key]=Object.fromEntries(Object.entries(data[key]||{}).map(([category,votes])=>[category,own(votes,id)?{[id]:votes[id]}:{}]));result.editions=result.editions.filter(e=>e.published);}

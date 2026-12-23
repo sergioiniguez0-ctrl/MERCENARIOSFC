@@ -1,3 +1,4 @@
+import {awardTeam} from './awardTeams.js';
 import {publicStats,privateStats,leaders,ROLES,FORMATIONS,keyFor,nameOf,eligibleYoung} from './seasonPreview.js';
 export const EDITION=2026;
 export const inYear=(rows,year=EDITION)=>rows.filter(x=>(String(x.date||'').startsWith(`${year}-`)||x.date===''&&x.year===Number(year)));
@@ -10,7 +11,6 @@ export function annualWinners(data,year=EDITION){if(galaOpen(data)||data.awardsR
  for(const [key,title,types] of [['goal','Premio Puskás · Gol del año',['Gol']],['play','Jugada del año',['Gol','Asistencia','Atajada','Quite','Jugada']]]){const posts=summary.posts.filter(p=>types.includes(p.type));add(key,title,data.ballots[keyFor(year,key)],posts.map(p=>p.id),'cup',id=>posts.find(p=>p.id===id)?.title);}
  for(const [role,title] of ROLES)add(role,title,data.specialists[keyFor(year,role)]||(year===2026?data.specialists[role]:{}),ids);
  for(const [metric,title,kind] of [['goals','Botín de Oro','boot'],['assists','Máximo asistidor','cup'],['pj','Más presencias','cup']]){const max=Math.max(0,...summary.stats.map(p=>p[metric]));if(max){const winners=summary.stats.filter(p=>p[metric]===max);awards.push({key:metric,title,kind,ids:winners.map(p=>p.id),names:winners.map(p=>p.name),count:max,automatic:true,tied:winners.length>1});}}
- // Each position is tallied independently. Ties stay explicit; nobody is assigned a fabricated formation.
- for(const mode of Object.keys(FORMATIONS)){const size=FORMATIONS[mode].reduce((a,b)=>a+b,0),teams=Object.values(data.teams[keyFor(year,mode)]||{}).filter(team=>team.length===size&&new Set(team).size===size&&team.every(id=>ids.includes(id)));if(teams.length){const memberIds=new Set();const slots=Array.from({length:size},(_,i)=>{const result=leaders(Object.fromEntries(teams.map((team,j)=>[j,team[i]])));result.ids.forEach(id=>memberIds.add(id));return result.ids.map(resolve).join(' / ');});awards.push({key:mode,title:`Equipo ideal ${mode}`,kind:'team',ids:[...memberIds],names:slots,count:teams.length,team:true});}}
+ for(const mode of Object.keys(FORMATIONS)){const team=awardTeam(data,mode,year);if(team)awards.push(team);}
  return awards;
 }

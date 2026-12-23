@@ -1,3 +1,4 @@
+import {AWARD_DESCRIPTIONS} from './awardDescriptions.js';
 const entries=[
  ['gold','Balón de Oro','El mejor de la temporada','Crown','#ffd36c','#75420b'],
  ['young','Balón juvenil','El futuro ya está acá','Star','#d5adff','#4b227f'],
@@ -25,6 +26,6 @@ const entries=[
  ['capitan','Capitán','La voz dentro de la cancha','Medal','#f4c0f2','#753775'],
  ['motivador','Motivador','El que levanta al vestuario','Heart','#ffaeb6','#823a46'],
 ];
-export const AWARD_PRESENTATIONS=entries.map(([key,title,tagline,icon,light,deep],index)=>({key,title,tagline,icon,light,deep,index}));
+export const AWARD_PRESENTATIONS=entries.map(([key,title,tagline,icon,light,deep],index)=>({key,title,tagline,description:AWARD_DESCRIPTIONS[key],icon,light,deep,index}));
 export const awardPresentation=key=>AWARD_PRESENTATIONS.find(a=>a.key===key)||{key,title:'Premiación Mercenarios',tagline:'Una camiseta. Nuestra historia.',icon:'Trophy',light:'#e8ce83',deep:'#486644',index:0};
 export const presentationStyle=key=>{const a=awardPresentation(key);return {'--ceremony-light':a.light,'--ceremony-deep':a.deep};};

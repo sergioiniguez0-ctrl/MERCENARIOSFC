@@ -11,7 +11,7 @@ export default function AwardCover({awardKey,year=2026,compact=false}){
   <div className="award-cover-badge"><Icon size={78} strokeWidth={1.2} aria-hidden="true"/></div>
   <span className="award-cover-series">{a.key.startsWith('F')?'EL EQUIPO IDEAL':a.index>=13?'LOS ESPECIALISTAS':'EDICIÓN ESPECIAL'}</span>
   <strong className="award-cover-title">{a.title}</strong>
-  <span className="award-cover-tagline">{a.tagline}</span>
+  <span className="award-cover-tagline">{a.description||a.tagline}</span>
   <span className="award-cover-footer">PREMIACIÓN · TEMPORADA {year}</span>
  </div>;
 }

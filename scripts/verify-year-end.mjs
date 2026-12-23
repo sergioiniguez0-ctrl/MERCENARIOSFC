@@ -8,7 +8,7 @@ test('deadline and manual close prevent voting, including exact deadline',()=>{a
 test('no winner, specialist or automatic award is revealed before close',()=>assert.deepEqual(annualWinners(data()),[]));
 test('annual public summary excludes other seasons and informal goals',()=>{const s=yearSummary(data());assert.equal(s.goals,4);assert.equal(s.external.length,1);assert.equal(s.stats[0].pj,1);assert.equal('average' in s.stats[0],false);});
 test('closed results retain ties, validate youth, and use current season totals',()=>{const a=annualWinners({...data(),awardsOpen:false});assert.deepEqual(a.find(x=>x.key==='gold').ids,['p1','p0']);assert.equal(a.find(x=>x.key==='gold').tied,true);assert.deepEqual(a.find(x=>x.key==='young').ids,['p0']);assert.equal(a.find(x=>x.key==='goals').count,2);assert.deepEqual(a.find(x=>x.key==='penales').ids,['p2']);});
-test('team awards reject duplicate teams and preserve position-level ties',()=>{const a=annualWinners({...data(),awardsOpen:false}).find(x=>x.key==='F5');assert.equal(a.count,2);assert.equal(a.names.length,5);assert.equal(a.names[0],'Player 0 / Player 1');});
+test('team awards reject invalid ballots and assign every elected player only once',()=>{const a=annualWinners({...data(),awardsOpen:false}).find(x=>x.key==='F5');assert.equal(a.count,2);assert.equal(a.names.length,5);assert.equal(new Set(a.ids).size,5);assert.equal(new Set(a.names).size,5);assert.equal(a.benchIds.length,0);});
 test('personal best excludes other years and counts external appearances separately',()=>{const p=personalYear(data(),'p0');assert.equal(p.pj,1);assert.equal(p.best.id,'m1');assert.equal(p.external,1);});
 
 test('undated goals appear only in their edition and can win without invented match dates',async()=>{

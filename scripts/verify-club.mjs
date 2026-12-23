@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hashPin,verifyPin,signSession,readSession} from '../server/security.js';
@@ -8,7 +9,7 @@ import {computeMatchRating} from '../src/lib/rating.js';
 import {computeMarketValue} from '../src/lib/marketValue.js';
 import {buildWeeklyJournal,weekRange,localToday,headToHead} from '../src/lib/weeklyJournal.js';
 import {ballotLeaders} from '../src/lib/recognitions.js';
-const env={CLUB_SESSION_SECRET:'test-secret-only-never-for-deployment-123456789',CLUB_ADMIN_USER:'admin',CLUB_ADMIN_PASSWORD:'test-admin-only-long-password',NODE_ENV:'production'};
+const env={CLUB_SESSION_SECRET:randomBytes(32).toString('hex'),CLUB_ADMIN_USER:'admin',CLUB_ADMIN_PASSWORD:randomBytes(24).toString('hex'),NODE_ENV:'production'};
 class FakeDb{
  constructor(){this.docs=new Map();this.queue=Promise.resolve();}
  collection(name){return new FakeCollection(this,name);}
@@ -295,4 +296,16 @@ test('scheduled vote closure does not publish results',async()=>{
  store(db,'season2026',{awardsOpen:true,galaDeadline:'1970-01-01T00:00:01Z',ballots:{'2026:gold':{p1:'p2'}},teams:{},specialists:{}});
  const d=(await request(handler,'season',{},'p1','GET')).body.data;
  assert.deepEqual(d.resolvedAwards,[]);assert.equal(d.awardsResultsPublished,false);assert.equal(d.awardsResultsHidden,true);
+});
+
+test('award formation edits are admin-only and cannot change winners or leak reserved layouts',async()=>{
+ const {handler,db}=await fixture();
+ const players=Array.from({length:16},(_,i)=>({id:`p${i+1}`,name:`Jugador ${i+1}`,number:i+1,position:i===0?'ARQ':'MC'}));
+ store(db,'players',players);store(db,'season2026',{awardsOpen:false,awardsResultsPublished:false,teams:{'2026:F5':{p1:players.slice(0,5).map(p=>p.id)}},ballots:{},specialists:{}});
+ const state=(await request(handler,'season',{},'admin','GET')).body.data,team=state.resolvedAwards.find(a=>a.key==='F5'),layout=team.lineup.map(p=>({...p}));layout[1]={...layout[1],position:'EXT',x:22,y:25};
+ assert.equal((await request(handler,'season',{revision:0,changes:{awardTeamLayouts:{'2026:F5':layout}}},'p1')).code,403);
+ const invalid=layout.map((p,i)=>i===1?{...p,playerId:'p16'}:p);assert.equal((await request(handler,'season',{revision:0,changes:{awardTeamLayouts:{'2026:F5':invalid}}},'admin')).code,400);
+ const saved=await request(handler,'season',{revision:0,changes:{awardTeamLayouts:{'2026:F5':layout}}},'admin');assert.equal(saved.code,200);assert.equal(saved.body.data.resolvedAwards.find(a=>a.key==='F5').lineup[1].position,'EXT');assert.deepEqual(saved.body.data.resolvedAwards.find(a=>a.key==='F5').ids,team.ids);
+ const hidden=(await request(handler,'season',{},'p1','GET')).body.data;assert.deepEqual(hidden.awardTeamLayouts,{});assert.deepEqual(hidden.resolvedAwards,[]);
+ const pub=await request(handler,'season',{revision:1,changes:{awardsResultsPublished:true}},'admin');assert.equal(pub.code,200);const visible=(await request(handler,'season',{},'p1','GET')).body.data;assert.equal(visible.resolvedAwards.find(a=>a.key==='F5').lineup[1].position,'EXT');
 });

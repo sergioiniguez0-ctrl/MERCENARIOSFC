@@ -3,6 +3,7 @@ import {Crown,Star,Compass,Hand,Footprints,Send,Clock,Flame,Sparkles,Users,Layer
 import {awardPresentation,presentationStyle} from '../lib/awardPresentations.js';
 import './awardCover.css';
 const icons={Crown,Star,Compass,Hand,Footprints,Send,Clock,Flame,Sparkles,Users,Layers,Shield,Flag,Target,Goal,ArrowUpRight,Anchor,Wind,Eye,Route,Lightbulb,Zap,ShieldCheck,Medal,Heart,Trophy};
+export function AwardIcon({awardKey,size=25}){const Icon=icons[awardPresentation(awardKey).icon]||Trophy;return <Icon size={size} strokeWidth={1.7} aria-hidden="true"/>;}
 export default function AwardCover({awardKey,year=2026,compact=false}){
  const a=awardPresentation(awardKey),Icon=icons[a.icon]||Trophy;
  return <div className={`award-cover motif-${a.index%5}${compact?' compact':''}`} style={presentationStyle(awardKey)}>

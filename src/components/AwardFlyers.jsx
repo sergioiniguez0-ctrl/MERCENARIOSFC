@@ -3,14 +3,16 @@ import {AWARD_FLYERS,showAwardFlyers} from '../lib/awardFlyers.js';
 import {clubApi} from '../lib/clubApi.js';
 import './awardFlyers.css';
 import {AwardCeremony} from './AwardCeremony.jsx';
+import AwardCover from './AwardCover.jsx';
+import {AWARD_PRESENTATIONS,presentationStyle} from '../lib/awardPresentations.js';
 
 export function AwardFlyer({awardKey,data,isAdmin=false,published=false,year=2026,onLoad,onError}){
  const [presenting,setPresenting]=useState(false);
- const flyer=AWARD_FLYERS.find(f=>f.key===awardKey);
+ const original=AWARD_FLYERS.find(f=>f.key===awardKey),flyer=AWARD_PRESENTATIONS.find(f=>f.key===awardKey);
  if(year!==2026||!flyer||!showAwardFlyers(isAdmin,published))return null;
- const picture=<img className="award-flyer" src={`/api/club?action=awardFlyer&key=${flyer.key}`} alt={`${flyer.title} · Mercenarios FC · Temporada 2026`} loading="lazy" decoding="async" onLoad={onLoad} onError={onError}/>;
+ const picture=original?<img className="award-flyer" src={`/api/club?action=awardFlyer&key=${flyer.key}`} alt={`${flyer.title} · Mercenarios FC · Temporada 2026`} loading="lazy" decoding="async" onLoad={onLoad} onError={onError}/>:<AwardCover awardKey={awardKey} year={year}/>;
  if(!data)return picture;
- return <><button className="award-flyer-open" type="button" aria-label={`Abrir premiación: ${flyer.title}`} aria-haspopup="dialog" onClick={()=>setPresenting(true)}>{picture}<span className="award-flyer-invitation">✦ Tocá para ver la premiación <span aria-hidden="true">↗</span></span></button>{presenting&&<AwardCeremony awardKey={awardKey} data={data} year={year} onClose={()=>setPresenting(false)}/>}</>;
+ return <><button className="award-flyer-open" style={presentationStyle(awardKey)} type="button" aria-label={`Abrir premiación: ${flyer.title}`} aria-haspopup="dialog" onClick={()=>setPresenting(true)}>{picture}<span className="award-flyer-invitation">✦ Tocá para ver la premiación <span aria-hidden="true">↗</span></span></button>{presenting&&<AwardCeremony awardKey={awardKey} data={data} year={year} onClose={()=>setPresenting(false)}/>}</>;
 }
 
 export function AwardFlyerPreview({data,update}){
@@ -32,19 +34,19 @@ export function AwardFlyerPreview({data,update}){
     const f=pack.flyers[i];setProgress(`Cargando ${i+1} de ${pack.flyers.length}…`);
     await clubApi('awardFlyerUpload',f);
    }
-   setGeneration(n=>n+1);setOpen(true);setProgress('Los 12 flyers están cargados. Revisalos antes de habilitarlos.');
+   setGeneration(n=>n+1);setOpen(true);setProgress('Las 12 imágenes originales están cargadas. Tocá un flyer para probar la presentación.');
   }catch(e){setError(e.message||'No se pudo cargar el paquete.');setProgress('La carga no se completó. Los flyers siguen privados.');}finally{setBusy(false);}
  }
  return <section className="s-panel">
   <span className="s-eyebrow">PREMIACIÓN 2026 · ADMINISTRADOR</span>
   <h2>Nuevos flyers de premiación</h2>
   <p role="status">{published?'Habilitados para todos.':'Vista previa privada · Solo el administrador puede verlos.'}</p>
-  <p>12 flyers: ocho premios y los equipos ideales F5, F6, F8 y F11.</p>
+  <p>25 distinciones con diseño propio: premios, equipos ideales y especialistas.</p>
   {!published&&<label>Cargar paquete de flyers<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{upload(e.target.files?.[0]);e.target.value='';}}/></label>}
   {progress&&<p role="status">{progress}</p>}
   <div className="s-actions"><button className="s-button secondary" disabled={busy} onClick={()=>setOpen(!open)}>{open?'Cerrar vista previa':'Revisar los flyers'}</button><button className="s-button" disabled={busy||(!published&&!ready)} onClick={toggle}>{busy?'Guardando…':published?'Volver a ocultar para todos':'Habilitar flyers para todos'}</button></div>
-  {!published&&!ready&&<p className="s-help">Abrí la vista previa y revisá los 12 flyers antes de habilitarlos.</p>}
+  {!published&&!ready&&<p className="s-help">Abrí la vista previa y revisá las imágenes antes de habilitarlas.</p>}
   {error&&<p role="alert">{error}</p>}
-  {open&&<div className="award-flyer-preview">{AWARD_FLYERS.map(f=><figure key={`${generation}:${f.key}`}><AwardFlyer awardKey={f.key} data={data} isAdmin onLoad={()=>setLoaded(old=>({...old,[f.key]:true}))} onError={()=>{setLoaded(old=>({...old,[f.key]:false}));setError(`No se pudo cargar ${f.title}. Cargá el paquete antes de publicar.`);}}/><figcaption>{f.title}</figcaption></figure>)}</div>}
+  {open&&<div className="award-flyer-preview">{AWARD_PRESENTATIONS.map(f=><figure key={`${generation}:${f.key}`}><AwardFlyer awardKey={f.key} data={data} isAdmin onLoad={()=>setLoaded(old=>({...old,[f.key]:true}))} onError={()=>{setLoaded(old=>({...old,[f.key]:false}));setError(`No se pudo cargar ${f.title}. Cargá el paquete antes de publicar.`);}}/><figcaption>{f.title}</figcaption></figure>)}</div>}
  </section>;
 }

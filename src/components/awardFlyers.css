@@ -4,3 +4,5 @@
 
 .award-flyer-open{display:block;width:100%;padding:0;border:1px solid #a78a4a;border-radius:14px;background:#0b1d13;color:#f5e3a6;cursor:pointer;text-align:center;overflow:hidden;margin:0 0 20px;transition:transform .2s ease,box-shadow .2s ease}.award-flyer-open:hover{transform:translateY(-3px);box-shadow:0 10px 32px #d4b35e28}.award-flyer-open:focus-visible{outline:3px solid #f0d17f;outline-offset:4px}.award-flyer-open .award-flyer{margin:0;border-radius:12px 12px 0 0}.award-flyer-invitation{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}.award-flyer-invitation>span{font-size:18px}.award-flyer-preview .award-flyer-open{margin-bottom:10px}
 @media(prefers-reduced-motion:reduce){.award-flyer-open{transition:none}.award-flyer-open:hover{transform:none}}
+
+.award-flyer-open{border-color:var(--ceremony-light,#a78a4a);color:var(--ceremony-light,#f5e3a6)}.award-flyer-open>.award-cover{border:0;border-radius:12px 12px 0 0}.award-flyer-preview figcaption{color:#dedfce}

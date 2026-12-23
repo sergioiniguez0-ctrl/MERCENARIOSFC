@@ -2,10 +2,12 @@ import React,{useState} from 'react';
 import {RotateCw,BookOpen} from 'lucide-react';
 import './albumExperience.css';
 import AlbumSeal from './AlbumSeal.jsx';
+import {awardPresentation} from '../lib/awardPresentations.js';
 export default function AlbumSticker({player,rating,publicView,totals,awardKey,onDescription,onDetails,onAward,onImageError,eager=false}){
  const [flipped,setFlipped]=useState(false),p=player,distinction=p.distinctions?.find(a=>a.key===awardKey)||p.distinctions?.[0];
+ const featured=['gold','young','goals','assists'],frameAward=p.distinctions?.find(a=>a.key===awardKey&&featured.includes(a.key))||featured.map(key=>p.distinctions?.find(a=>a.key===key)).find(Boolean),frameTheme=frameAward?awardPresentation(frameAward.key):null;
  function tilt(e){if(!window.matchMedia('(hover:hover)').matches)return;const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--sticker-x',`${(e.clientY-r.top-r.height/2)/r.height*-7}deg`);e.currentTarget.style.setProperty('--sticker-y',`${(e.clientX-r.left-r.width/2)/r.width*8}deg`);}
- return <article className={`pa-sticker pa-interactive-sticker ${publicView?'pa-sticker-public':''} complete ${p.distinctions?.length?'special':''} ${flipped?'is-flipped':''}`} data-level={!publicView?rating?.key:undefined} onPointerMove={tilt} onPointerLeave={e=>{e.currentTarget.style.setProperty('--sticker-x','0deg');e.currentTarget.style.setProperty('--sticker-y','0deg');}}>
+ return <article className={`pa-sticker pa-interactive-sticker ${publicView?'pa-sticker-public':''} complete ${p.distinctions?.length?'special':''} ${flipped?'is-flipped':''}`} data-level={!publicView?rating?.key:undefined} data-award-frame={frameAward?.key} style={frameTheme?{'--frame-light':frameTheme.light,'--frame-deep':frameTheme.deep}:undefined} onPointerMove={tilt} onPointerLeave={e=>{e.currentTarget.style.setProperty('--sticker-x','0deg');e.currentTarget.style.setProperty('--sticker-y','0deg');}}>
   <div className="pa-card-3d">
    <div className="pa-card-front" aria-hidden={flipped||undefined} inert={flipped?'':undefined}>
     <button type="button" className="pa-turn-photo" onClick={()=>setFlipped(true)} aria-label={`Dar vuelta la figurita de ${p.name}`} aria-pressed={false}>

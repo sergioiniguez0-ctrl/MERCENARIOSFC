@@ -2,11 +2,15 @@ import React,{useState} from 'react';
 import {AWARD_FLYERS,showAwardFlyers} from '../lib/awardFlyers.js';
 import {clubApi} from '../lib/clubApi.js';
 import './awardFlyers.css';
+import {AwardCeremony} from './AwardCeremony.jsx';
 
-export function AwardFlyer({awardKey,isAdmin=false,published=false,year=2026,onLoad,onError}){
+export function AwardFlyer({awardKey,data,isAdmin=false,published=false,year=2026,onLoad,onError}){
+ const [presenting,setPresenting]=useState(false);
  const flyer=AWARD_FLYERS.find(f=>f.key===awardKey);
  if(year!==2026||!flyer||!showAwardFlyers(isAdmin,published))return null;
- return <img className="award-flyer" src={`/api/club?action=awardFlyer&key=${flyer.key}`} alt={`${flyer.title} · Mercenarios FC · Temporada 2026`} loading="lazy" decoding="async" onLoad={onLoad} onError={onError}/>;
+ const picture=<img className="award-flyer" src={`/api/club?action=awardFlyer&key=${flyer.key}`} alt={`${flyer.title} · Mercenarios FC · Temporada 2026`} loading="lazy" decoding="async" onLoad={onLoad} onError={onError}/>;
+ if(!data)return picture;
+ return <><button className="award-flyer-open" type="button" aria-label={`Abrir premiación: ${flyer.title}`} aria-haspopup="dialog" onClick={()=>setPresenting(true)}>{picture}<span className="award-flyer-invitation">✦ Tocá para ver la premiación <span aria-hidden="true">↗</span></span></button>{presenting&&<AwardCeremony awardKey={awardKey} data={data} year={year} onClose={()=>setPresenting(false)}/>}</>;
 }
 
 export function AwardFlyerPreview({data,update}){
@@ -41,6 +45,6 @@ export function AwardFlyerPreview({data,update}){
   <div className="s-actions"><button className="s-button secondary" disabled={busy} onClick={()=>setOpen(!open)}>{open?'Cerrar vista previa':'Revisar los flyers'}</button><button className="s-button" disabled={busy||(!published&&!ready)} onClick={toggle}>{busy?'Guardando…':published?'Volver a ocultar para todos':'Habilitar flyers para todos'}</button></div>
   {!published&&!ready&&<p className="s-help">Abrí la vista previa y revisá los 12 flyers antes de habilitarlos.</p>}
   {error&&<p role="alert">{error}</p>}
-  {open&&<div className="award-flyer-preview">{AWARD_FLYERS.map(f=><figure key={`${generation}:${f.key}`}><AwardFlyer awardKey={f.key} isAdmin onLoad={()=>setLoaded(old=>({...old,[f.key]:true}))} onError={()=>{setLoaded(old=>({...old,[f.key]:false}));setError(`No se pudo cargar ${f.title}. Cargá el paquete antes de publicar.`);}}/><figcaption>{f.title}</figcaption></figure>)}</div>}
+  {open&&<div className="award-flyer-preview">{AWARD_FLYERS.map(f=><figure key={`${generation}:${f.key}`}><AwardFlyer awardKey={f.key} data={data} isAdmin onLoad={()=>setLoaded(old=>({...old,[f.key]:true}))} onError={()=>{setLoaded(old=>({...old,[f.key]:false}));setError(`No se pudo cargar ${f.title}. Cargá el paquete antes de publicar.`);}}/><figcaption>{f.title}</figcaption></figure>)}</div>}
  </section>;
 }

@@ -1,0 +1,5 @@
+// Gala labels use roster names; nicknames remain available elsewhere in the club.
+const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const labels=new Map([['pie de angel','Gabi'],['colombiano','Benja'],['cris romero','Cris r.'],['cristian romero','Cris r.'],['cris r','Cris r.'],['cris r.','Cris r.']]);
+export function awardPlayerName(player){if(!player)return 'Jugador';const name=String(player.name||player.portraitName||'').trim();return labels.get(normalized(name))||name||labels.get(normalized(player.nickname))||'Jugador';}
+export function awardDisplayNames(award,data){const players=data?.players||[],resolve=id=>players.find(p=>p.id===id);if(award.team&&award.lineup)return {...award,names:award.lineup.map(p=>awardPlayerName(resolve(p.playerId))),benchNames:(award.benchIds||[]).map(id=>awardPlayerName(resolve(id)))};if(!['goal','play'].includes(award.key)&&award.ids?.length&&award.ids.every(id=>resolve(id)))return {...award,names:award.ids.map(id=>awardPlayerName(resolve(id)))};return award;}

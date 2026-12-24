@@ -1,4 +1,5 @@
-import {FORMATIONS,keyFor,nameOf} from './seasonPreview.js';
+import {FORMATIONS,keyFor} from './seasonPreview.js';
+import {awardPlayerName as nameOf} from './awardPlayerNames.js';
 export const AWARD_BENCH={F5:0,F6:0,F8:3,F11:5};
 export const AWARD_POSITIONS=['ARQ','DFC','LAT','MCD','MC','VOL','MCO','EXT','SD','DC'];
 const rankPlayers=(a,b)=>(b.votes-a.votes)||(Number(a.player.number??999)-Number(b.player.number??999))||a.player.id.localeCompare(b.player.id);

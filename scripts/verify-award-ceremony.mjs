@@ -46,7 +46,7 @@ test('presenter is admin-only, ends with gold and never publishes or mutates res
  const team={...award('F8'),team:true,benchNames:['Dos','Tres']};
  assert.deepEqual(galaSummaryRows([team,{...tied}])[0].names,['Uno','Dos','Tres']);
  assert.deepEqual(galaSummaryRows([tied])[0].names,['Uno','Dos']);
- assert.deepEqual(galaSummaryRows([{key:'goal',ids:['post'],names:['Golazo']}],{players:[{id:'p1',name:'Jugador',nickname:'Uno'}],posts:[{id:'post',protagonistIds:['p1']} ]})[0].names,['Uno','Golazo']);
+ assert.deepEqual(galaSummaryRows([{key:'goal',ids:['post'],names:['Golazo']}],{players:[{id:'p1',name:'Jugador',nickname:'Uno'}],posts:[{id:'post',protagonistIds:['p1']} ]})[0].names,['Jugador','Golazo']);
 });
 
 test('presenter fits the whole rendered scene at desktop, small-window and phone sizes',async()=>{
@@ -81,4 +81,13 @@ test('presentation formations leave room for portrait and one-line name in each 
    }
   }
  }
+});
+
+test('gala uses official roster names in formations, tied prizes and summary without changing nicknames',async()=>{
+ const {awardPlayerName,awardDisplayNames}=await import('../src/lib/awardPlayerNames.js');
+ const players=[{id:'g',name:'Gabi',nickname:'Pie de ángel'},{id:'b',name:'Benja',nickname:'Colombiano'},{id:'c',name:'Cristian Romero',nickname:'Cris Romero'},{id:'f',name:'Fabri',nickname:'El mago'}];
+ assert.deepEqual(players.map(awardPlayerName),['Gabi','Benja','Cris r.','Fabri']);assert.equal(awardPlayerName({name:'Pie de Angel'}),'Gabi');assert.equal(awardPlayerName({name:'Colombiano'}),'Benja');
+ const source={key:'F5',team:true,ids:['g','b','c'],lineup:[{playerId:'g'},{playerId:'b'}],benchIds:['c'],names:['Pie de ángel','Colombiano'],benchNames:['Cris Romero']},before=JSON.stringify(source);
+ const result=awardDisplayNames(source,{players});assert.deepEqual(result.names,['Gabi','Benja']);assert.deepEqual(result.benchNames,['Cris r.']);assert.equal(JSON.stringify(source),before);assert.equal(players[0].nickname,'Pie de ángel');
+ assert.deepEqual(awardDisplayNames({key:'gold',ids:['g','f'],names:['Pie de ángel','El mago']},{players}).names,['Gabi','Fabri']);
 });

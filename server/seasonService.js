@@ -1,3 +1,4 @@
+import {awardDisplayNames} from '../src/lib/awardPlayerNames.js';
 import {albumOrder} from '../src/lib/albumRoster.js';
 import {validateAwardTeamLayout} from '../src/lib/awardTeams.js';
 import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
@@ -105,7 +106,7 @@ export function projectSeason(data,session){
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
  if(!canSeeResults){result.awardTeamLayouts={};}
  if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026);
- const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...award};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
+ const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...awardDisplayNames(award,data)};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
  result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,awards.map(hideVoteTotals)]));
  result.honors=(result.honors||[]).map(edition=>({...edition,awards:(edition.awards||[]).map(hideVoteTotals)}));
  result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];

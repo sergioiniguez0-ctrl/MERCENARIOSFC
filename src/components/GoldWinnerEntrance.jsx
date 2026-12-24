@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {nameOf} from '../lib/seasonPreview.js';
+import {awardPlayerName as nameOf} from '../lib/awardPlayerNames.js';
 import {PlayerPhoto} from './PlayerPicker.jsx';
 export default function GoldWinnerEntrance({award,data,year}){
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +12,7 @@ export default function GoldWinnerEntrance({award,data,year}){
  const standing=Number(year)===2026&&people.length===2&&people.some(isFabri)&&people.some(isTeddy);
  const ordered=standing?[people.find(isFabri),people.find(isTeddy)]:people;
  return <section className="gp-gold-entrance" data-step={step} aria-label="Entrada especial del Balón de Oro">
-  <div className="gp-gold-rays" aria-hidden="true"/><div className="gp-gold-door left" aria-hidden="true"><img src="/gala/escudo-puerta.webp" alt=""/></div><div className="gp-gold-door right" aria-hidden="true"><img src="/gala/escudo-puerta.webp" alt=""/></div>
+  <div className="gp-gold-rays" aria-hidden="true"/><div className="gp-gold-door left" aria-hidden="true"/><div className="gp-gold-door right" aria-hidden="true"/><img className="gp-gold-emblem" src="/gala/escudo-puerta.webp" alt="" aria-hidden="true"/>
   <div className="gp-gold-heading"><img src="/escudo-circular.webp" alt="Mercenarios FC"/><span>LA MÁXIMA DISTINCIÓN · {year}</span><strong>BALÓN DE ORO</strong></div>
   <p className="gp-gold-announcement" role="status">{step===0?'EL MOMENTO MÁS ESPERADO':step===1?'UNA TEMPORADA PARA LA HISTORIA':step===2?'SE ABRE EL TÚNEL…':award.tied?'LOS GANADORES DE LA TEMPORADA':'EL GANADOR DE LA TEMPORADA'}</p>
   <div className="gp-gold-winners" aria-hidden={step<3||undefined} inert={step<3?'':undefined}>

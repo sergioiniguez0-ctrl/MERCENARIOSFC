@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import AwardPeople from './AwardPeople.jsx';
 import {awardPresentation} from '../lib/awardPresentations.js';
 import {portraitFor} from '../lib/playerPortraits.js';
-import {nameOf} from '../lib/seasonPreview.js';
+import {awardPlayerName as nameOf} from '../lib/awardPlayerNames.js';
 import './individualAwardPlate.css';
 export default function IndividualAwardPlate({award,data,year}){
  const theme=awardPresentation(award.key),[busy,setBusy]=useState(false),[error,setError]=useState('');

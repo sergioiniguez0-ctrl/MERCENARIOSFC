@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {PlayerPhoto} from './PlayerPicker.jsx';
-import {nameOf,keyFor} from '../lib/seasonPreview.js';
+import {keyFor} from '../lib/seasonPreview.js';
+import {awardPlayerName as nameOf} from '../lib/awardPlayerNames.js';
 import {LINEUP_FORMATIONS,lineupSlots} from '../lib/lineupBuilder.js';
 import {AWARD_POSITIONS} from '../lib/awardTeams.js';
 import {clubApi} from '../lib/clubApi.js';

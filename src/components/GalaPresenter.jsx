@@ -19,14 +19,14 @@ function PresenterAtmosphere({phase,scene}){
   <div className="gp-stadium-glow"/><div className="gp-beam gp-beam-left"/><div className="gp-beam gp-beam-right"/>
   <div className="gp-stadium-lines"/>
   <div className="gp-sparks">{Array.from({length:18},(_,i)=><i key={i} style={{'--spark':i,left:`${(i*37)%100}%`,animationDelay:`${-(i%7)}s`}}/>)}</div>
-  <div className="gp-ball-orbit gp-crest-orbit"><img src="/escudo-circular.webp" alt=""/></div>
+  <div className="gp-ball-orbit gp-crest-orbit"><img src="/gala/escudo-puerta.webp" alt=""/></div>
   <div className="gp-transition-ribbon"/>
  </div>;
 }
 function PresenterFit({children,phase,awardKey}){
  const viewport=useRef(null),canvas=useRef(null),[fit,setFit]=useState({scale:0,width:1100});
  useLayoutEffect(()=>{let frame;const measure=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const box=viewport.current,scene=canvas.current;if(!box||!scene)return;const width=box.clientWidth/box.clientHeight<1?720:1100;scene.style.width=`${width}px`;const scale=presenterSceneScale(box.clientWidth,box.clientHeight,scene.scrollWidth,scene.scrollHeight);setFit(old=>Math.abs(old.scale-scale)<.0001&&old.width===width?old:{scale,width});});};const observer=new ResizeObserver(measure);observer.observe(viewport.current);observer.observe(canvas.current);measure();return()=>{observer.disconnect();cancelAnimationFrame(frame);};},[]);
- return <div ref={viewport} className="gp-fit"><div ref={canvas} className="gp-fit-canvas" data-layout={fit.width===720?'compact':'wide'} data-scale={fit.scale} style={{width:fit.width,transform:`translate(-50%,-50%) scale(${fit.scale})`,visibility:fit.scale?'visible':'hidden'}}>{children}</div>{awardKey!=='gold'&&['countdown','revealed'].includes(phase)&&<div key={phase} className={`gp-reveal-gate ${phase==='revealed'?'is-open':''}`} aria-hidden="true"><div className="gp-gate-half left"><img src="/escudo-circular.webp" alt=""/></div><div className="gp-gate-half right"><img src="/escudo-circular.webp" alt=""/></div></div>}</div>;
+ return <div ref={viewport} className="gp-fit"><div ref={canvas} className="gp-fit-canvas" data-layout={fit.width===720?'compact':'wide'} data-scale={fit.scale} style={{width:fit.width,transform:`translate(-50%,-50%) scale(${fit.scale})`,visibility:fit.scale?'visible':'hidden'}}>{children}</div>{awardKey!=='gold'&&['countdown','revealed'].includes(phase)&&<div key={phase} className={`gp-reveal-gate ${phase==='revealed'?'is-open':''}`} aria-hidden="true"><div className="gp-gate-half left"><img src="/gala/escudo-puerta.webp" alt=""/></div><div className="gp-gate-half right"><img src="/gala/escudo-puerta.webp" alt=""/></div></div>}</div>;
 }
 export default function GalaPresenterLaunch({data,user,year=2026}){
  const [open,setOpen]=useState(false);if(user?.role!=='admin')return null;

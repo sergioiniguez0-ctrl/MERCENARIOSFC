@@ -57,3 +57,9 @@
 @media(max-width:600px){.gp-viewport .gp-category{padding:0 0 5px}.gp-viewport .gp-category h2{font-size:19px;margin:4px 0}.gp-viewport .gp-stage{padding:6px}.gp-viewport>.gp-privacy{display:none}.gp-viewport>.gp-error{position:absolute;top:48px;left:5px;right:5px;z-index:25;background:#132019;border-radius:8px;font-size:10px;padding:6px;pointer-events:none;animation:gp-gate-dismiss .01s 5s forwards}.gp-viewport .gp-controls button{font-size:10px}.gp-viewport .gp-category small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.gp-reveal-gate.is-open{display:none}.gp-gate-half{animation:none!important}}
 .gp-viewport[data-scene="gold"] .gp-category{display:none}
+/* A large, transparent shield joins at the seam and travels with the doors. */
+.gp-reveal-gate,.gp-viewport .gp-gold-entrance{container-type:size;--door-crest-size:min(84vw,72vh,720px)}
+@supports(width:1cqw){.gp-reveal-gate,.gp-viewport .gp-gold-entrance{--door-crest-size:min(86cqw,80cqh)}}
+.gp-reveal-gate .gp-gate-half img,.gp-viewport .gp-gold-door img{width:var(--door-crest-size);height:var(--door-crest-size);max-width:none;max-height:none;object-fit:contain;filter:drop-shadow(0 0 24px color-mix(in srgb,var(--ceremony-light) 30%,transparent))}
+.gp-viewport .gp-gold-door.left img{left:auto;right:0;translate:50% 0}
+.gp-viewport .gp-gold-door.right img{left:0;translate:-50% 0}

@@ -1,0 +1,59 @@
+/* Scenes are measured at their own portrait or landscape size; nothing scrolls. */
+.gp-viewport .gp-fit-canvas{box-sizing:border-box}
+.gp-viewport .gp-fit-canvas>*{max-width:100%;box-sizing:border-box}
+.gala-presenter .gp-fit-canvas .team-award-presentation{padding:8px 12px;gap:10px}
+.gala-presenter .gp-fit-canvas .tap-pitch{max-width:none;aspect-ratio:16/12}
+.gala-presenter .gp-fit-canvas .tap-player{top:clamp(90px,var(--player-y),calc(100% - 80px))!important;left:clamp(82px,var(--player-x),calc(100% - 82px))!important}
+.gala-presenter .gp-fit-canvas .tap-player b{overflow-wrap:normal;white-space:nowrap}
+.gala-presenter .gp-fit-canvas .tap-tiebreak{display:none}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-pitch{aspect-ratio:3/4.2}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .team-award-presentation:has(.tap-bench){grid-template-columns:minmax(0,1fr)}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-bench{padding:9px 8px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-bench h3{font-size:14px;margin:0 0 8px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-bench>div{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-sub{display:flex;text-align:center;gap:3px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-sub b{font-size:12px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] [data-mode="F11"] .tap-player .pp-photo.large,.gala-presenter .gp-fit-canvas[data-layout="compact"] [data-mode="F11"] .tap-player .tap-mystery{width:80px;height:96px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] [data-mode="F11"] .tap-player b{font-size:14px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-player .pp-photo.large,.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-player .tap-mystery{width:108px;height:128px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-player b{font-size:16px}
+.gala-presenter .gp-fit-canvas[data-layout="compact"] .tap-player small{font-size:13px}
+.gp-viewport .gp-gold-entrance{width:100%;height:740px;margin:0 auto;border:0;border-radius:0}
+.gp-viewport .gp-gold-heading{height:80px;gap:14px;padding:10px 15px}
+.gp-viewport .gp-gold-heading strong{font-size:34px}
+.gp-viewport .gp-gold-announcement{font-size:13px;margin:0;height:30px}
+.gp-viewport .gp-gold-standing{height:535px;max-width:100%;width:auto;margin:auto;object-fit:contain}
+.gp-viewport .gp-gold-names{width:355px;max-width:100%;gap:0;margin:0 auto}
+.gp-viewport .gp-gold-names strong{width:50%;font-size:28px;line-height:1.3}
+.gp-viewport .gp-gold-caption{font-size:13px;margin:12px 0}
+.gp-viewport .gp-gold-podium{bottom:-60px;left:12%;width:76%;font-size:0}
+.gp-viewport .gp-gold-entrance::before,.gp-viewport .gp-gold-entrance::after{display:none}
+.gp-viewport .gp-gold-portraits{height:535px;align-items:center}
+.gp-viewport .gp-gold-door{top:105px;bottom:50px;overflow:hidden;box-sizing:border-box;background:linear-gradient(90deg,#06130d,#573b12);transform:none}
+.gp-viewport .gp-gold-door.left{border-right:1px solid #ffe29c}
+.gp-viewport .gp-gold-door.right{transform:none;background:linear-gradient(270deg,#06130d,#573b12)}
+.gp-viewport .gp-gold-door img{position:absolute;top:50%;width:260px;height:260px;max-width:none;object-fit:contain;transform:translateY(-50%);filter:drop-shadow(0 0 28px #ffd06188)}
+.gp-viewport .gp-gold-door.left img{left:calc(100% - 130px)}
+.gp-viewport .gp-gold-door.right img{left:-130px}
+.gp-viewport .gp-gold-entrance[data-step="2"] .gp-gold-door.right,.gp-viewport .gp-gold-entrance[data-step="3"] .gp-gold-door.right{transform:translateX(102%)}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-entrance{height:1120px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-heading{height:125px;display:grid;grid-template-columns:60px auto;justify-content:center;gap:6px 14px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-heading img{grid-row:1/3;width:60px;height:70px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-heading strong{font-size:40px;grid-column:2}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-heading span{font-size:14px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-standing{height:835px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-names{width:556px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-names strong{font-size:38px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-caption{font-size:20px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-door{top:145px}
+.gp-viewport .gp-fit-canvas[data-layout="compact"] .gp-gold-portraits{height:835px}
+.gp-crest-orbit img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 20px var(--ceremony-light))}.gp-crest-orbit{opacity:.5}
+.gp-reveal-gate{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.gp-gate-half{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:linear-gradient(90deg,#05130d,var(--ceremony-deep));border-block:1px solid var(--ceremony-light)}
+.gp-gate-half.left{left:0;border-right:1px solid var(--ceremony-light)}.gp-gate-half.right{right:0;background:linear-gradient(270deg,#05130d,var(--ceremony-deep))}
+.gp-gate-half img{position:absolute;top:50%;width:clamp(130px,24vw,260px);height:auto;max-width:none;transform:translateY(-50%)}.gp-gate-half.left img{right:0;translate:50% 0}.gp-gate-half.right img{left:0;translate:-50% 0}
+.gp-reveal-gate.is-open .left{animation:gp-gate-left 1.6s cubic-bezier(.2,.7,.2,1) both}.gp-reveal-gate.is-open .right{animation:gp-gate-right 1.6s cubic-bezier(.2,.7,.2,1) both}.gp-reveal-gate.is-open{animation:gp-gate-dismiss .01s 1.6s forwards}
+@keyframes gp-gate-left{to{transform:translateX(-102%)}}@keyframes gp-gate-right{to{transform:translateX(102%)}}@keyframes gp-gate-dismiss{to{visibility:hidden}}
+@media(max-width:600px){.gp-viewport .gp-category{padding:0 0 5px}.gp-viewport .gp-category h2{font-size:19px;margin:4px 0}.gp-viewport .gp-stage{padding:6px}.gp-viewport>.gp-privacy{display:none}.gp-viewport>.gp-error{position:absolute;top:48px;left:5px;right:5px;z-index:25;background:#132019;border-radius:8px;font-size:10px;padding:6px;pointer-events:none;animation:gp-gate-dismiss .01s 5s forwards}.gp-viewport .gp-controls button{font-size:10px}.gp-viewport .gp-category small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.gp-reveal-gate.is-open{display:none}.gp-gate-half{animation:none!important}}
+.gp-viewport[data-scene="gold"] .gp-category{display:none}

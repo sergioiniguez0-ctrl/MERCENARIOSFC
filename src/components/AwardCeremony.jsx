@@ -22,7 +22,7 @@ export function Walkout({award,data,awardKey,year,motion}){
    <AwardCover awardKey={awardKey} year={year} compact/>
    <section className="walkout-identity" aria-label="Ganadores del premio" aria-hidden={step<3||undefined} inert={step<3?'':undefined}>
     <IndividualAwardPlate award={award} data={data} year={year}/>
-    <p className="walkout-count">{award.automatic?`${award.count} ${award.key==='goals'?'GOLES':award.key==='assists'?'ASISTENCIAS':'PRESENCIAS'}`:award.team?`${award.count} EQUIPOS ENVIADOS`:`${award.count} VOTOS${award.tied?' POR GANADOR':''}`}</p>
+    {award.automatic&&<p className="walkout-count">{`${award.count} ${award.key==='goals'?'GOLES':award.key==='assists'?'ASISTENCIAS':'PRESENCIAS'}`}</p>}
     {award.team&&<p className="walkout-tie-note">Los empates comparten su puesto.</p>}
     <p className="walkout-signature">{awardPresentation(awardKey).tagline}</p>
    </section>

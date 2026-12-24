@@ -105,7 +105,10 @@ export function projectSeason(data,session){
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
  if(!canSeeResults){result.awardTeamLayouts={};}
  if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026);
- const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];
+ const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...award};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
+ result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,awards.map(hideVoteTotals)]));
+ result.honors=(result.honors||[]).map(edition=>({...edition,awards:(edition.awards||[]).map(hideVoteTotals)}));
+ result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];
  if(!admin){for(const key of privateKeys)result[key]=Object.fromEntries(Object.entries(data[key]||{}).map(([category,votes])=>[category,own(votes,id)?{[id]:votes[id]}:{}]));result.editions=result.editions.filter(e=>e.published);}
  result.external=result.external.map(m=>{const counts={};for(const v of Object.values(m.figureVotes||{}))counts[v]=(counts[v]||0)+1;const max=Math.max(0,...Object.values(counts));const winners=Object.keys(counts).filter(k=>counts[k]===max);return {...m,figureTotal:Object.values(counts).reduce((a,b)=>a+b,0),figureResult:m.figureVotingOpen===false?winners.map(k=>k.startsWith('guest:')?k.slice(6):data.players.find(p=>p.id===k)?.name||'Jugador'):[],figureVotes:admin?m.figureVotes||{}:own(m.figureVotes,id)?{[id]:m.figureVotes[id]}:{}};});
  if(!session){

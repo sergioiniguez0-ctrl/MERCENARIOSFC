@@ -68,3 +68,17 @@ test('presenter separates crowded formation rows without changing winners or sav
  const row=fitted.filter(p=>p.position==='DFC').sort((a,b)=>a.x-b.x);for(let i=1;i<row.length;i++)assert.ok(row[i].x-row[i-1].x>=24);
  assert.ok(fitted.every(p=>p.x>=14&&p.x<=86&&p.y>=12&&p.y<=86));assert.deepEqual(presenterLineup([]),[]);
 });
+
+test('presentation formations leave room for portrait and one-line name in each standard format',async()=>{
+ const {presenterLineup}=await import('../src/lib/presenterViewport.js');const {FORMATIONS}=await import('../src/lib/seasonPreview.js');
+ for(const [mode,rows] of Object.entries(FORMATIONS)){
+  const source=rows.flatMap((count,r)=>Array.from({length:count},(_,i)=>({playerId:`${r}-${i}`,position:r?'DC':'ARQ',x:(i+1)*100/(count+1),y:86-r*72/(rows.length-1)}))),layout=presenterLineup(source);
+  for(const portrait of [true,false]){
+   const width=portrait?696:mode==='F11'||mode==='F8'?856:1076,height=portrait?width*4.2/3:width*12/16,photo=mode==='F11'?(portrait?96:81):(portrait?128:104),cardHeight=photo+(portrait?46:40);
+   for(let i=0;i<layout.length;i++)for(let j=i+1;j<layout.length;j++){
+    const dx=Math.abs(layout[i].x-layout[j].x)*width/100,dy=Math.abs(layout[i].y-layout[j].y)*height/100;
+    assert.ok(dx>=154||dy>=cardHeight,`${mode} ${portrait?'portrait':'landscape'} ${i}/${j} overlap`);
+   }
+  }
+ }
+});

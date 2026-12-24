@@ -316,3 +316,15 @@ test('public album order follows collection ratings without exposing ratings or 
  assert.equal((await request(handler,'stickerValues',{},null,'GET')).code,401);
  assert.equal((await request(handler,'season',{revision:0,changes:{albumOrder:['p1','p2','p3']}},'admin')).code,400);
 });
+
+test('annual award responses and archives omit vote totals for members and administrators without changing stored ballots',async()=>{
+ const {handler,db}=await fixture();
+ const state={awardsOpen:false,awardsResultsPublished:true,ballots:{'2026:gold':{p1:'p2',p3:'p2'}},teams:{},specialists:{},honors:[{year:2026,awards:[{key:'gold',ids:['p2'],names:['Dos'],count:2,selectionCounts:{p2:2}}]}]};
+ store(db,'season2026',state);
+ for(const who of ['p1','admin']){
+  const d=(await request(handler,'season',{},who,'GET')).body.data;
+  const gold=d.resolvedAwards.find(a=>a.key==='gold');assert.deepEqual(gold.ids,['p2']);assert.equal('count' in gold,false);assert.equal('selectionCounts' in gold,false);
+  assert.equal('count' in d.honors[0].awards[0],false);assert.equal('selectionCounts' in d.honors[0].awards[0],false);
+ }
+ const stored=JSON.parse(db.docs.get('mercenarios/shared/storage/season2026').value);assert.deepEqual(stored.ballots,state.ballots);assert.equal(stored.honors[0].awards[0].count,2);
+});

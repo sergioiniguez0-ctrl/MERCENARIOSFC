@@ -9,7 +9,7 @@ import {AWARD_PRESENTATIONS,presentationStyle} from '../lib/awardPresentations.j
 export function AwardFlyer({awardKey,data,isAdmin=false,published=false,year=2026,onLoad,onError}){
  const [presenting,setPresenting]=useState(false);
  const original=AWARD_FLYERS.find(f=>f.key===awardKey),flyer=AWARD_PRESENTATIONS.find(f=>f.key===awardKey);
- if(year!==2026||!flyer||!showAwardFlyers(isAdmin,published))return null;
+ if(year!==2026||!flyer||(!showAwardFlyers(isAdmin,published)&&!data?.galaPresenterAccess?.awardKeys?.includes(awardKey)))return null;
  const picture=original?<img className="award-flyer" src={`/api/club?action=awardFlyer&key=${flyer.key}`} alt={`${flyer.title} · Mercenarios FC · Temporada 2026`} loading="lazy" decoding="async" onLoad={onLoad} onError={onError}/>:<AwardCover awardKey={awardKey} year={year}/>;
  if(!data)return picture;
  return <><button className="award-flyer-open" style={presentationStyle(awardKey)} type="button" aria-label={`Abrir premiación: ${flyer.title}`} aria-haspopup="dialog" onClick={()=>setPresenting(true)}>{picture}<span className="award-flyer-invitation">✦ Tocá para ver la premiación <span aria-hidden="true">↗</span></span></button>{presenting&&<AwardCeremony awardKey={awardKey} data={data} year={year} onClose={()=>setPresenting(false)}/>}</>;

@@ -18,6 +18,7 @@ class FakeDb{
 class FakeRef{constructor(db,path){this.db=db;this.path=path;}collection(n){return new FakeCollection(this.db,this.path+'/'+n);}async get(){const d=this.db.docs.get(this.path);return {exists:d!==undefined,data:()=>structuredClone(d)};}async set(v){this.db.docs.set(this.path,structuredClone(v));}async delete(){this.db.docs.delete(this.path);}}
 class FakeCollection{constructor(db,path){this.db=db;this.path=path;}doc(id){return new FakeRef(this.db,this.path+'/'+id);}orderBy(){return this;}startAt(value){this.start=value;return this;}endAt(value){this.end=value;return this;}async get(){return {docs:[...this.db.docs].filter(([p])=>(!this.start||p.slice(this.path.length+1)>=this.start)&&(!this.end||p.slice(this.path.length+1)<=this.end)&&p.startsWith(this.path+'/')&&p.slice(this.path.length+1).indexOf('/')===-1).map(([p,v])=>({exists:true,id:p.slice(this.path.length+1),data:()=>structuredClone(v)}))};}}
 function store(db,key,data){db.docs.set('mercenarios/shared/storage/'+key,{value:JSON.stringify(data),revision:0});}
+function storeSeason(db,data){store(db,'season2026',{galaMemberRelease:false,...data});}
 const roster=[{id:'p1',name:'Uno',number:1,position:'ARQ',avatarId:'avatar_01'},{id:'p2',name:'Dos',number:2,position:'DFC',avatarId:'avatar_02'},{id:'p3',name:'Tres',number:3,position:'DC',avatarId:'avatar_03'}];
 test('custom avatars persist through the profile API; invalid IDs remain rejected',async()=>{
  const {handler}=await fixture();
@@ -30,7 +31,7 @@ test('custom avatars persist through the profile API; invalid IDs remain rejecte
   assert.equal((await request(handler,'profile',{profile:{avatarId}},'p1')).code,400,avatarId);
  }
 });
-async function fixture(){const db=new FakeDb();store(db,'players',roster);await db.collection('clubCredentials').doc('p1').set({...await hashPin('012345'),version:1});await db.collection('clubCredentials').doc('p2').set({...await hashPin('123456'),version:1});const handler=createClubHandler({db,env,now:()=>1000000});return {db,handler};}
+async function fixture(){const db=new FakeDb();storeSeason(db,{});store(db,'players',roster);await db.collection('clubCredentials').doc('p1').set({...await hashPin('012345'),version:1});await db.collection('clubCredentials').doc('p2').set({...await hashPin('123456'),version:1});const handler=createClubHandler({db,env,now:()=>1000000});return {db,handler};}
 const cookie=role=>`club_session=${signSession(role==='admin'?{role:'admin'}:{role:'player',playerId:role,version:1},env.CLUB_SESSION_SECRET,1000000)}`;
 async function request(handler,action,data={},who=null,method='POST'){
  const req={method,headers:{'content-type':'application/json',host:'club.test',origin:'https://club.test',cookie:who?cookie(who):'', 'x-forwarded-for':'127.0.0.1'},body:{action,...data},query:{action,...data}};
@@ -177,7 +178,7 @@ test('closeout evaluates existing linked missions and retry is idempotent',async
 
 test('public stories expose published editorial content and closed figures without private data',async()=>{
  const {handler,db}=await fixture();
- store(db,'season2026',{external:[{id:'ext',date:'2026-12-08',status:'played',opponent:'Thima',for:5,against:7,notes:'PRIVATE_CHRONICLE',venue:'Thima Sports',participantIds:['p1'],calledIds:['p1'],guests:['PRIVATE_GUEST'],responses:{p1:'Voy'},figureVotes:{p1:'p1'},figureVotingOpen:false}],editions:[{id:'e',title:'La crónica',body:'Historia publicada',published:true},{id:'draft',title:'PRIVATE_DRAFT',published:false}],upcoming:{date:'2026-12-15',venue:'Los Leños',responses:{p1:'PRIVATE_RESPONSE'}}});
+ storeSeason(db,{external:[{id:'ext',date:'2026-12-08',status:'played',opponent:'Thima',for:5,against:7,notes:'PRIVATE_CHRONICLE',venue:'Thima Sports',participantIds:['p1'],calledIds:['p1'],guests:['PRIVATE_GUEST'],responses:{p1:'Voy'},figureVotes:{p1:'p1'},figureVotingOpen:false}],editions:[{id:'e',title:'La crónica',body:'Historia publicada',published:true},{id:'draft',title:'PRIVATE_DRAFT',published:false}],upcoming:{date:'2026-12-15',venue:'Los Leños',responses:{p1:'PRIVATE_RESPONSE'}}});
  const r=await request(handler,'season',{},null,'GET'),d=r.body.data;
  assert.equal(r.code,200);assert.equal(d.external[0].venue,'Thima Sports');assert.deepEqual(d.external[0].figureResult,['Uno']);assert.equal(d.external[0].figureVotes,undefined);
  assert.deepEqual(d.editions.map(e=>e.title),['La crónica']);assert.equal(d.editions[0].body,'Historia publicada');assert.equal(d.upcoming.date,'2026-12-15');
@@ -203,7 +204,7 @@ test('external contributions join totals without parsing narratives or duplicati
 test('external figure audit is admin-only and closing freezes votes with tied winners',async()=>{
  const {handler,db}=await fixture();
  const match={id:'audit',opponent:'Thima',date:'2026-12-08',status:'played',for:5,against:7,participantIds:['p1'],calledIds:['p1'],guests:['Titi'],responses:{},figureVotingOpen:true,figureVotes:{p1:'p1',p2:'guest:Titi'}};
- store(db,'season2026',{external:[match]});
+ storeSeason(db,{external:[match]});
  const read=async who=>(await request(handler,'season',{},who,'GET')).body;
  const admin=await read('admin');assert.deepEqual(admin.data.external[0].figureVotes,match.figureVotes);
  assert.deepEqual((await read('p1')).data.external[0].figureVotes,{p1:'p1'});
@@ -222,12 +223,12 @@ test('external figure audit is admin-only and closing freezes votes with tied wi
 test('public gala reveals winner names only after explicit publication and never individual votes',async()=>{
  const {handler,db}=await fixture();
  const season={awardsOpen:true,ballots:{'2026:gold':{p1:'p2',p3:'p2'}},specialists:{},teams:{}};
- store(db,'season2026',season);
+ storeSeason(db,season);
  let d=(await request(handler,'season',{},null,'GET')).body.data;
  assert.deepEqual(d.publicAwards,[]);assert.deepEqual(d.ballots,{});
- store(db,'season2026',{...season,awardsOpen:false});
+ storeSeason(db,{...season,awardsOpen:false});
  d=(await request(handler,'season',{},null,'GET')).body.data;assert.deepEqual(d.publicAwards,[]);
- store(db,'season2026',{...season,awardsOpen:false,awardsResultsPublished:true});
+ storeSeason(db,{...season,awardsOpen:false,awardsResultsPublished:true});
  d=(await request(handler,'season',{},null,'GET')).body.data;
  assert.deepEqual(d.publicAwards.find(a=>a.key==='gold'),{key:'gold',title:'Balón de Oro',names:['Dos']});
  assert.deepEqual(d.resolvedAwards,[]);assert.deepEqual(d.ballots,{});
@@ -275,7 +276,7 @@ test('award flyers stay private until an administrator explicitly publishes them
 test('result publication is admin-only and hidden results cannot leak via winners or archived honors',async()=>{
  const {handler,db}=await fixture();
  const state={awardsOpen:false,awardsResultsPublished:false,ballots:{'2026:gold':{p1:'p2',p3:'p2'}},teams:{},specialists:{},honors:[{year:2026,awards:[{key:'gold',names:['Dos'],ids:['p2']}]}]};
- store(db,'season2026',state);
+ storeSeason(db,state);
  for(const who of [null,'p1','p2']){
   const d=(await request(handler,'season',{},who,'GET')).body.data;
   assert.deepEqual(d.resolvedAwards,[]);assert.ok(Object.values(d.resolvedAwardsByYear).every(a=>!a.length));assert.deepEqual(d.honors,[]);assert.equal(d.awardsResultsHidden,true);
@@ -293,7 +294,7 @@ test('result publication is admin-only and hidden results cannot leak via winner
 
 test('scheduled vote closure does not publish results',async()=>{
  const {handler,db}=await fixture();
- store(db,'season2026',{awardsOpen:true,galaDeadline:'1970-01-01T00:00:01Z',ballots:{'2026:gold':{p1:'p2'}},teams:{},specialists:{}});
+ storeSeason(db,{awardsOpen:true,galaDeadline:'1970-01-01T00:00:01Z',ballots:{'2026:gold':{p1:'p2'}},teams:{},specialists:{}});
  const d=(await request(handler,'season',{},'p1','GET')).body.data;
  assert.deepEqual(d.resolvedAwards,[]);assert.equal(d.awardsResultsPublished,false);assert.equal(d.awardsResultsHidden,true);
 });
@@ -301,7 +302,7 @@ test('scheduled vote closure does not publish results',async()=>{
 test('award formation edits are admin-only and cannot change winners or leak reserved layouts',async()=>{
  const {handler,db}=await fixture();
  const players=Array.from({length:16},(_,i)=>({id:`p${i+1}`,name:`Jugador ${i+1}`,number:i+1,position:i===0?'ARQ':'MC'}));
- store(db,'players',players);store(db,'season2026',{awardsOpen:false,awardsResultsPublished:false,teams:{'2026:F5':{p1:players.slice(0,5).map(p=>p.id)}},ballots:{},specialists:{}});
+ store(db,'players',players);storeSeason(db,{awardsOpen:false,awardsResultsPublished:false,teams:{'2026:F5':{p1:players.slice(0,5).map(p=>p.id)}},ballots:{},specialists:{}});
  const state=(await request(handler,'season',{},'admin','GET')).body.data,team=state.resolvedAwards.find(a=>a.key==='F5'),layout=team.lineup.map(p=>({...p}));layout[1]={...layout[1],position:'EXT',x:22,y:25};
  assert.equal((await request(handler,'season',{revision:0,changes:{awardTeamLayouts:{'2026:F5':layout}}},'p1')).code,403);
  const invalid=layout.map((p,i)=>i===1?{...p,playerId:'p16'}:p);assert.equal((await request(handler,'season',{revision:0,changes:{awardTeamLayouts:{'2026:F5':invalid}}},'admin')).code,400);
@@ -320,7 +321,7 @@ test('public album order follows collection ratings without exposing ratings or 
 test('annual award responses and archives omit vote totals for members and administrators without changing stored ballots',async()=>{
  const {handler,db}=await fixture();
  const state={awardsOpen:false,awardsResultsPublished:true,ballots:{'2026:gold':{p1:'p2',p3:'p2'}},teams:{},specialists:{},honors:[{year:2026,awards:[{key:'gold',ids:['p2'],names:['Dos'],count:2,selectionCounts:{p2:2}}]}]};
- store(db,'season2026',state);
+ storeSeason(db,state);
  for(const who of ['p1','admin']){
   const d=(await request(handler,'season',{},who,'GET')).body.data;
   const gold=d.resolvedAwards.find(a=>a.key==='gold');assert.deepEqual(gold.ids,['p2']);assert.equal('count' in gold,false);assert.equal('selectionCounts' in gold,false);
@@ -332,7 +333,7 @@ test('annual award responses and archives omit vote totals for members and admin
 test('only the authorized Sebas account receives private gala winners and no ballots or vote counts',async()=>{
  const {projectSeason,applySeasonChanges}=await import('../server/seasonService.js');
  const players=[...roster,{id:'p4',name:'Sebas',number:97,ageRange:'26–30'}];
- const state={players,matches:[],votes:{},posts:[],external:[],editions:[],honors:[],awardTeamLayouts:{},awardsOpen:false,awardsResultsPublished:false,ballots:{'2026:gold':{p1:'p2',p3:'p2'},'2026:young':{p1:'p2'}},specialists:{'2026:marca':{p1:'p2'}},teams:{}};
+ const state={galaMemberRelease:false,players,matches:[],votes:{},posts:[],external:[],editions:[],honors:[],awardTeamLayouts:{},awardsOpen:false,awardsResultsPublished:false,ballots:{'2026:gold':{p1:'p2',p3:'p2'},'2026:young':{p1:'p2'}},specialists:{'2026:marca':{p1:'p2'}},teams:{}};
  for(const session of [null,{role:'player',playerId:'p1'},{role:'player',playerId:'p3'}]){
   const view=projectSeason(state,session);assert.equal(view.galaPresenterAccess,undefined);assert.deepEqual(view.resolvedAwards,[]);assert.equal(view.awardsResultsPublished,false);
  }
@@ -344,4 +345,19 @@ test('only the authorized Sebas account receives private gala winners and no bal
  assert.deepEqual(projectSeason({...state,galaRecordingAccess:{playerId:'',year:2026,awardKeys:[]}},{role:'player',playerId:'p4'}).resolvedAwards,[]);
  assert.throws(()=>applySeasonChanges(state,{galaRecordingAccess:{playerId:'p1',year:2026,awardKeys:['gold']}},{session:{role:'player',playerId:'p4'},players,matches:[]}),/administrador/);
  const revoked=applySeasonChanges(state,{galaRecordingAccess:{playerId:'',year:2026,awardKeys:[]}},{session:{role:'admin'},players,matches:[]});assert.deepEqual(projectSeason(revoked,{role:'player',playerId:'p4'}).resolvedAwards,[]);assert.equal(state.awardsResultsPublished,false);
+});
+
+test('released gala grants every registered member all 25 presentations without ballots, public exposure or admin powers',async()=>{
+ const {handler,db}=await fixture();
+ // No release flag: this is the deployed default authorized for the gala launch.
+ store(db,'season2026',{awardsOpen:false,awardsResultsPublished:false,ballots:{'2026:gold':{p1:'p2',p2:'p2'}},specialists:{'2026:marca':{p1:'p2'}},teams:{},honors:[]});
+ for(const who of ['p1','p2']){
+  const d=(await request(handler,'season',{},who,'GET')).body.data;
+  assert.equal(d.galaPresenterAccess.playerId,who);assert.equal(d.galaPresenterAccess.audience,'members');assert.equal(d.galaPresenterAccess.awardKeys.length,25);assert.equal(d.awardsResultsHidden,false);assert.equal(d.awardsResultsPreview,false);assert.deepEqual(d.resolvedAwards.find(a=>a.key==='gold').ids,['p2']);assert.deepEqual(d.ballots,{});assert.deepEqual(d.specialists,{});assert.deepEqual(d.teams,{});assert.ok(d.resolvedAwards.every(a=>a.automatic||!('count' in a)));assert.equal(d.galaRecordingAccess,undefined);
+  assert.equal((await request(handler,'season',{revision:0,changes:{galaMemberRelease:false}},who)).code,403);assert.equal((await request(handler,'season',{revision:0,changes:{awardsResultsPublished:true}},who)).code,403);
+ }
+ const publicView=(await request(handler,'season',{},null,'GET')).body.data;assert.equal(publicView.galaPresenterAccess,undefined);assert.equal(publicView.awardsResultsHidden,true);assert.deepEqual(publicView.publicAwards,[]);
+ const closed=await request(handler,'season',{revision:0,changes:{galaMemberRelease:false,galaRecordingAccess:{playerId:'',year:2026,awardKeys:[]}}},'admin');assert.equal(closed.code,200);assert.deepEqual((await request(handler,'season',{},'p1','GET')).body.data.resolvedAwards,[]);
+ assert.equal((await request(handler,'season',{revision:1,changes:{galaMemberRelease:true}},'admin')).code,200);assert.equal((await request(handler,'season',{},'p1','GET')).body.data.galaPresenterAccess.awardKeys.length,25);
+ const stored=JSON.parse(db.docs.get('mercenarios/shared/storage/season2026').value);assert.deepEqual(stored.ballots['2026:gold'],{p1:'p2',p2:'p2'});assert.equal(stored.awardsResultsPublished,false);
 });

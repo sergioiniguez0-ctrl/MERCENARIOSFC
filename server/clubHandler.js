@@ -1,3 +1,5 @@
+import {recordingGrant} from '../src/lib/galaAccess.js';
+import {galaOpen} from '../src/lib/yearEnd.js';
 import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
 import {createVideoService} from './videoService.js';
 import {buildWeeklyBest} from '../src/lib/weeklyBest.js';
@@ -124,7 +126,8 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now(),getVide
     if(!AWARD_FLYERS.some(f=>f.key===key))throw error('Flyer inexistente.',404);
     if(s?.role!=='admin'){
      const state=parse(await storage.doc('season2026').get());
-     if(state?.galaFlyersPublished!==true)throw error('Flyers disponibles solo para el administrador.',403);
+     const roster=parse(await storage.doc('players').get())||[],grant=!galaOpen(state||{})&&roster.some(p=>p.id===s?.playerId)?recordingGrant(state||{},s):null;
+     if(state?.galaFlyersPublished!==true&&!grant?.awardKeys.includes(key))throw error('Flyers disponibles solo para los usuarios habilitados.',403);
     }
     const snap=await db.collection('clubAwardFlyers').doc(key).get();
     if(!snap.exists)throw error('Todavía no se cargó este flyer.',404);

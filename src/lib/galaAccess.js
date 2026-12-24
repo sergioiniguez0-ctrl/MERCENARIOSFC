@@ -2,6 +2,8 @@ export const GALA_DELIVERY_ORDER=['F5','F6','F8','F11','penales','libres','corne
 // Explicitly authorized recording account: Sebas, shirt 97, verified roster ID p4.
 export const DEFAULT_GALA_RECORDING_ACCESS={playerId:'p4',year:2026,awardKeys:[...GALA_DELIVERY_ORDER]};
 export function recordingGrant(data,session){
+ if(session?.role!=='player'||!session.playerId)return null;
+ if(data.galaMemberRelease!==false)return {playerId:session.playerId,year:2026,awardKeys:[...GALA_DELIVERY_ORDER],audience:'members'};
  const access=data.galaRecordingAccess===undefined?DEFAULT_GALA_RECORDING_ACCESS:data.galaRecordingAccess;
  if(session?.role!=='player'||!session.playerId||access?.playerId!==session.playerId||access.year!==2026||!Array.isArray(access.awardKeys))return null;
  const awardKeys=GALA_DELIVERY_ORDER.filter(key=>access.awardKeys.includes(key));

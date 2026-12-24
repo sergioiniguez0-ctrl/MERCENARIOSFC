@@ -59,3 +59,12 @@ test('final presenter pages keep all winners without requiring a long scrolling 
  const rows=Array.from({length:25},(_,i)=>({key:String(i),names:['Uno','Dos']})),pages=presenterSummaryPages(rows);
  assert.equal(pages.length,5);assert.ok(pages.every(page=>page.length<=6));assert.deepEqual(pages.flat(),rows);assert.deepEqual(presenterSummaryPages([]),[]);assert.equal(presenterSummaryPages(rows,0).length,5);
 });
+
+test('presenter separates crowded formation rows without changing winners or saved positions',async()=>{
+ const {presenterLineup}=await import('../src/lib/presenterViewport.js');
+ const layout=[{playerId:'k',x:50,y:90,position:'ARQ'},...Array.from({length:4},(_,i)=>({playerId:`p${i}`,x:49+i,y:50,position:'DFC'})),{playerId:'f',x:50,y:10,position:'DC'}];
+ const before=JSON.stringify(layout),fitted=presenterLineup(layout);
+ assert.equal(JSON.stringify(layout),before);assert.deepEqual(fitted.map(p=>[p.playerId,p.position]),layout.map(p=>[p.playerId,p.position]));
+ const row=fitted.filter(p=>p.position==='DFC').sort((a,b)=>a.x-b.x);for(let i=1;i<row.length;i++)assert.ok(row[i].x-row[i-1].x>=24);
+ assert.ok(fitted.every(p=>p.x>=14&&p.x<=86&&p.y>=12&&p.y<=86));assert.deepEqual(presenterLineup([]),[]);
+});

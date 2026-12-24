@@ -8,8 +8,8 @@ export default function GoldWinnerEntrance({award,data,year}){
  const people=award.ids.map(id=>data.players.find(p=>p.id===id)).filter(Boolean);
  const isFabri=p=>[p.name,p.nickname,p.portraitName].some(n=>n?.toLowerCase()==='fabri');
  const isTeddy=p=>[p.name,p.nickname,p.portraitName].some(n=>n?.toLowerCase()==='teddy');
- // Full-body artwork is staged privately until its export is approved.
- const standing=false;
+ // This approved artwork belongs only to the shared 2026 winners.
+ const standing=Number(year)===2026&&people.length===2&&people.some(isFabri)&&people.some(isTeddy);
  const ordered=standing?[people.find(isFabri),people.find(isTeddy)]:people;
  return <section className="gp-gold-entrance" data-step={step} aria-label="Entrada especial del Balón de Oro">
   <div className="gp-gold-rays" aria-hidden="true"/><div className="gp-gold-door left" aria-hidden="true"/><div className="gp-gold-door right" aria-hidden="true"/>

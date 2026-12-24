@@ -1,0 +1,31 @@
+/* Decorative motion stays outside the measured scene and never covers the winners. */
+.gp-viewport .gp-cinema{position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;z-index:0;color:var(--ceremony-light)}
+.gp-viewport .gp-stage{position:relative;z-index:1;background:transparent}
+.gp-stadium-glow{position:absolute;inset:-30%;background:radial-gradient(ellipse at 18% 25%,var(--ceremony-deep),transparent 48%),radial-gradient(ellipse at 85% 60%,color-mix(in srgb,var(--ceremony-light) 20%,transparent),transparent 42%);animation:gp-atmosphere 18s ease-in-out infinite alternate}
+.gp-beam{position:absolute;top:-35%;width:35%;height:150%;background:linear-gradient(180deg,color-mix(in srgb,var(--ceremony-light) 22%,transparent),transparent 85%);filter:blur(14px);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);transform-origin:50% 0;animation:gp-spotlight 12s ease-in-out infinite alternate}
+.gp-beam-left{left:-5%;--beam-start:-24deg;--beam-end:24deg}.gp-beam-right{right:-5%;--beam-start:24deg;--beam-end:-24deg;animation-delay:-6s}
+.gp-stadium-lines{position:absolute;left:-20%;right:-20%;bottom:-36%;height:65%;opacity:.16;background:repeating-linear-gradient(0deg,transparent 0 75px,var(--ceremony-light) 76px 77px),repeating-linear-gradient(90deg,transparent 0 100px,var(--ceremony-light) 101px 102px);transform:perspective(500px) rotateX(58deg);mask-image:linear-gradient(transparent,#000);animation:gp-pitch-drift 12s linear infinite}
+.gp-sparks{position:absolute;inset:0}.gp-sparks i{position:absolute;bottom:-3%;width:3px;height:3px;border-radius:50%;background:var(--ceremony-light);box-shadow:0 0 12px currentColor;opacity:0;animation:gp-spark-rise calc(7s + var(--spark)*.25s) linear infinite}
+.gp-ball-orbit{position:absolute;right:1.5%;bottom:7%;width:clamp(60px,9vw,145px);aspect-ratio:1;opacity:.55;filter:drop-shadow(0 0 22px var(--ceremony-deep));animation:gp-ball-float 7s ease-in-out infinite}
+.gp-football{width:100%;height:100%;animation:gp-ball-spin 32s linear infinite}
+.gp-cinema-countdown .gp-ball-orbit{right:calc(50% - 65px);bottom:10%;width:130px;opacity:.8}
+.gp-cinema-revealed .gp-ball-orbit{opacity:.24}
+.gp-transition-ribbon{position:absolute;inset:-50%;background:linear-gradient(110deg,transparent 43%,color-mix(in srgb,var(--ceremony-light) 32%,transparent) 49%,transparent 55%);animation:gp-ribbon-enter 1.3s ease-out both}
+.gp-viewport .gp-category h2{text-shadow:0 2px 20px var(--ceremony-deep);animation:gp-title-enter .75s ease-out both}
+.gp-viewport .gp-fit-canvas>.gp-curtain,.gp-viewport .gp-fit-canvas>.gp-finale{animation:gp-scene-enter .8s ease-out both}
+.gp-viewport .gp-curtain>.award-cover{box-shadow:0 15px 70px #0009,0 0 28px color-mix(in srgb,var(--ceremony-light) 16%,transparent);animation:gp-cover-hover 8s ease-in-out infinite}
+.gp-viewport .gp-fit-canvas .tap-player:disabled{opacity:1;cursor:default}
+.gp-viewport .gp-fit-canvas .tap-pitch{box-shadow:0 18px 55px #0008,0 0 24px color-mix(in srgb,var(--ceremony-light) 15%,transparent)}
+.gp-viewport .gp-fit-canvas .walkout-card{box-shadow:0 25px 65px #0009,0 0 28px color-mix(in srgb,var(--ceremony-light) 20%,transparent)}
+@keyframes gp-atmosphere{to{transform:translate(4%,-3%) scale(1.1)}}
+@keyframes gp-spotlight{from{transform:rotate(var(--beam-start))}to{transform:rotate(var(--beam-end))}}
+@keyframes gp-pitch-drift{to{background-position:0 77px,0 0}}
+@keyframes gp-spark-rise{0%{transform:translateY(0);opacity:0}15%,75%{opacity:.6}100%{transform:translate(35px,-95vh);opacity:0}}
+@keyframes gp-ball-float{50%{transform:translateY(-22px) rotate(8deg)}}
+@keyframes gp-ball-spin{to{transform:rotate(360deg)}}
+@keyframes gp-ribbon-enter{from{transform:translateX(-65%);opacity:0}30%{opacity:1}to{transform:translateX(65%);opacity:0}}
+@keyframes gp-title-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes gp-scene-enter{from{opacity:0;translate:0 15px}to{opacity:1;translate:0 0}}
+@keyframes gp-cover-hover{50%{transform:translateY(-5px) rotate(-.5deg)}}
+@media(max-width:600px){.gp-beam{filter:none;opacity:.6}.gp-ball-orbit{width:56px;bottom:4%}.gp-sparks i:nth-child(n+9){display:none}}
+@media(prefers-reduced-motion:reduce){.gp-viewport .gp-cinema *,.gp-viewport .gp-category h2,.gp-viewport .gp-fit-canvas>.gp-curtain,.gp-viewport .gp-fit-canvas>.gp-finale,.gp-viewport .gp-curtain>.award-cover{animation:none!important}.gp-transition-ribbon,.gp-sparks{display:none}}

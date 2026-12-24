@@ -10,7 +10,17 @@ import AwardCover from './AwardCover.jsx';
 import TeamAwardPresentation from './TeamAwardPresentation.jsx';
 import './galaPresenter.css';
 import './galaPresenterViewport.css';
+import './galaPresenterCinema.css';
 
+function PresenterAtmosphere({phase,scene}){
+ return <div className={`gp-cinema gp-cinema-${phase}`} aria-hidden="true" key={scene}>
+  <div className="gp-stadium-glow"/><div className="gp-beam gp-beam-left"/><div className="gp-beam gp-beam-right"/>
+  <div className="gp-stadium-lines"/>
+  <div className="gp-sparks">{Array.from({length:18},(_,i)=><i key={i} style={{'--spark':i,left:`${(i*37)%100}%`,animationDelay:`${-(i%7)}s`}}/>)}</div>
+  <div className="gp-ball-orbit"><svg className="gp-football" viewBox="0 0 120 120" fill="none"><defs><radialGradient id="gp-ball-shade" cx=".3" cy=".25" r=".8"><stop stopColor="#fff"/><stop offset=".65" stopColor="#dce9e6"/><stop offset="1" stopColor="#667f78"/></radialGradient></defs><circle cx="60" cy="60" r="56" fill="url(#gp-ball-shade)" stroke="currentColor" strokeWidth="2"/><g stroke="#50665e" strokeWidth="2"><path d="M60 35 84 52 75 80H45L36 52Z" fill="#09271d"/><path d="M60 35 60 5M84 52 111 43M75 80 94 105M45 80 26 105M36 52 9 43"/><path d="m36 10 24 14 24-14M114 62 96 76 101 95M60 116 51 99H32M7 76l18-10-5-28"/></g><ellipse cx="43" cy="25" rx="18" ry="8" fill="white" opacity=".45" transform="rotate(-30 43 25)"/></svg></div>
+  <div className="gp-transition-ribbon"/>
+ </div>;
+}
 function PresenterFit({children}){
  const viewport=useRef(null),canvas=useRef(null),[fit,setFit]=useState({scale:0,width:1100});
  useLayoutEffect(()=>{let frame;const measure=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const box=viewport.current,scene=canvas.current;if(!box||!scene)return;const width=box.clientWidth<700?720:1100;scene.style.width=`${width}px`;const scale=presenterSceneScale(box.clientWidth,box.clientHeight,scene.scrollWidth,scene.scrollHeight);setFit(old=>Math.abs(old.scale-scale)<.0001&&old.width===width?old:{scale,width});});};const observer=new ResizeObserver(measure);observer.observe(viewport.current);observer.observe(canvas.current);measure();return()=>{observer.disconnect();cancelAnimationFrame(frame);};},[]);
@@ -36,6 +46,7 @@ function GalaPresenter({data,user,year,onClose}){
  if(user?.role!=='admin'||!award)return null;
  return createPortal(<dialog ref={dialog} className={`gala-presenter award-ceremony gp-viewport ${recording?'is-recording':''}`} style={presentationStyle(final?'gold':award.key)} aria-labelledby={title} onDoubleClick={()=>{if(recording)setRecording(false);}} onPointerDown={e=>{if(recording&&e.pointerType==='touch')setRecording(false);}} onCancel={e=>{e.preventDefault();if(recording)setRecording(false);else onClose();}}>
   <header className="gp-bar"><span>VISTA PRIVADA · GALA {year}</span><div><select aria-label="Ir a una categoría de la gala" value={index} disabled={phase==='countdown'} onChange={e=>{setIndex(Number(e.target.value));setPhase('waiting');setFinal(false);setError('');}}>{queue.map((a,i)=><option key={a.key} value={i}>{i+1}. {awardPresentation(a.key).title}</option>)}</select><button type="button" onClick={()=>setRecording(v=>!v)} title="H vuelve a mostrar los controles" aria-label="Ocultar controles para grabar (H)"><Video/><span>Grabar sin controles</span></button><button type="button" onClick={fullscreen} aria-label={full?'Salir de pantalla completa':'Pantalla completa'}>{full?<Minimize/>:<Maximize/>}</button><button type="button" autoFocus onClick={onClose} aria-label="Cerrar modo presentador"><X/></button></div></header>
+  <PresenterAtmosphere phase={final?'finale':phase} scene={`${award.key}:${replay}:${final}`}/>
   <main className="gp-stage">
   {!final&&<header className="gp-category"><small>MERCENARIOS FC · GALA {year} · {index+1}/{queue.length}</small><h2 id={title}>{theme.title}</h2></header>}
   <PresenterFit>

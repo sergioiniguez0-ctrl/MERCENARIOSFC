@@ -1,0 +1,9 @@
+import React,{useState} from 'react';
+import {DEFAULT_GALA_RECORDING_ACCESS,GALA_DELIVERY_ORDER} from '../lib/galaAccess.js';
+import {awardPresentation} from '../lib/awardPresentations.js';
+import {awardPlayerName} from '../lib/awardPlayerNames.js';
+export default function GalaRecordingAccessAdmin({data,update}){
+ const current=data.galaRecordingAccess||DEFAULT_GALA_RECORDING_ACCESS,[busy,setBusy]=useState(false);
+ async function save(value){setBusy(true);try{await update(d=>({...d,galaRecordingAccess:value}));}finally{setBusy(false);}}
+ return <section className="s-panel"><h2>Acceso privado para grabar la gala</h2><p>Un solo jugador. Puede ver y presentar los premios habilitados, sin votos ni permisos de administrador.</p><label>Jugador autorizado<select disabled={busy} value={current.playerId} onChange={e=>save({...current,playerId:e.target.value})}><option value="">Nadie · Acceso cerrado</option>{data.players.map(p=><option key={p.id} value={p.id}>{awardPlayerName(p)} · {p.number??'Sin dorsal'}</option>)}</select></label><details><summary>Premios habilitados ({current.awardKeys.length}/25)</summary><button className="s-button secondary" disabled={busy} onClick={()=>save({...current,awardKeys:[...GALA_DELIVERY_ORDER]})}>Habilitar todas las premiaciones</button>{GALA_DELIVERY_ORDER.map(key=><label key={key} style={{display:'flex',gap:10,alignItems:'center',padding:6}}><input type="checkbox" disabled={busy} checked={current.awardKeys.includes(key)} onChange={e=>save({...current,awardKeys:e.target.checked?[...current.awardKeys,key]:current.awardKeys.filter(k=>k!==key)})}/>{awardPresentation(key).title}</label>)}</details><button className="s-button secondary" disabled={busy||!current.playerId} onClick={()=>save({...current,playerId:''})}>Quitar acceso privado</button><p>La votación debe estar cerrada. Publicar los resultados para todos es una acción independiente.</p></section>;
+}

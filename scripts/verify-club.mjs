@@ -328,3 +328,20 @@ test('annual award responses and archives omit vote totals for members and admin
  }
  const stored=JSON.parse(db.docs.get('mercenarios/shared/storage/season2026').value);assert.deepEqual(stored.ballots,state.ballots);assert.equal(stored.honors[0].awards[0].count,2);
 });
+
+test('only the authorized Sebas account receives private gala winners and no ballots or vote counts',async()=>{
+ const {projectSeason,applySeasonChanges}=await import('../server/seasonService.js');
+ const players=[...roster,{id:'p4',name:'Sebas',number:97,ageRange:'26–30'}];
+ const state={players,matches:[],votes:{},posts:[],external:[],editions:[],honors:[],awardTeamLayouts:{},awardsOpen:false,awardsResultsPublished:false,ballots:{'2026:gold':{p1:'p2',p3:'p2'},'2026:young':{p1:'p2'}},specialists:{'2026:marca':{p1:'p2'}},teams:{}};
+ for(const session of [null,{role:'player',playerId:'p1'},{role:'player',playerId:'p3'}]){
+  const view=projectSeason(state,session);assert.equal(view.galaPresenterAccess,undefined);assert.deepEqual(view.resolvedAwards,[]);assert.equal(view.awardsResultsPublished,false);
+ }
+ const view=projectSeason(state,{role:'player',playerId:'p4'});
+ assert.equal(view.galaPresenterAccess.playerId,'p4');assert.equal(view.galaPresenterAccess.awardKeys.length,25);assert.equal(view.awardsResultsPreview,false);assert.equal(view.awardsResultsPublished,false);assert.deepEqual(view.resolvedAwards.find(a=>a.key==='gold').ids,['p2']);assert.deepEqual(view.ballots,{});assert.deepEqual(view.specialists,{});assert.deepEqual(view.teams,{});assert.equal(view.galaRecordingAccess,undefined);assert.ok(view.resolvedAwards.every(a=>a.automatic||a.count===undefined));
+ const limited={...state,galaRecordingAccess:{playerId:'p4',year:2026,awardKeys:['gold']},awardTeamLayouts:{'2026:F5':[{playerId:'p2'}]}};
+ const projected=projectSeason(limited,{role:'player',playerId:'p4'});assert.deepEqual(projected.resolvedAwards.map(a=>a.key),['gold']);assert.deepEqual(projected.awardTeamLayouts,{});
+ assert.equal(projectSeason({...state,awardsOpen:true},{role:'player',playerId:'p4'}).galaPresenterAccess,undefined);
+ assert.deepEqual(projectSeason({...state,galaRecordingAccess:{playerId:'',year:2026,awardKeys:[]}},{role:'player',playerId:'p4'}).resolvedAwards,[]);
+ assert.throws(()=>applySeasonChanges(state,{galaRecordingAccess:{playerId:'p1',year:2026,awardKeys:['gold']}},{session:{role:'player',playerId:'p4'},players,matches:[]}),/administrador/);
+ const revoked=applySeasonChanges(state,{galaRecordingAccess:{playerId:'',year:2026,awardKeys:[]}},{session:{role:'admin'},players,matches:[]});assert.deepEqual(projectSeason(revoked,{role:'player',playerId:'p4'}).resolvedAwards,[]);assert.equal(state.awardsResultsPublished,false);
+});

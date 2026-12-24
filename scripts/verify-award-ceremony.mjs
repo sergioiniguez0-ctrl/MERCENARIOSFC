@@ -91,3 +91,9 @@ test('gala uses official roster names in formations, tied prizes and summary wit
  const result=awardDisplayNames(source,{players});assert.deepEqual(result.names,['Gabi','Benja']);assert.deepEqual(result.benchNames,['Cris r.']);assert.equal(JSON.stringify(source),before);assert.equal(players[0].nickname,'Pie de ángel');
  assert.deepEqual(awardDisplayNames({key:'gold',ids:['g','f'],names:['Pie de ángel','El mago']},{players}).names,['Gabi','Fabri']);
 });
+
+test('recording delegates can present only server-projected awards for their own account and year',async()=>{
+ const {presenterQueue}=await import('../src/lib/galaPresenter.js');
+ const snapshot={...data,awardsResultsHidden:false,galaPresenterAccess:{playerId:'p4',year:2026,awardKeys:['gold']},resolvedAwardsByYear:{2026:[tied,{key:'marca',ids:['p1'],names:['Uno']} ]}};
+ assert.deepEqual(presenterQueue(snapshot,{role:'player',id:'p4'}).map(a=>a.key),['gold']);assert.deepEqual(presenterQueue(snapshot,{role:'player',id:'p1'}),[]);assert.deepEqual(presenterQueue(snapshot,{role:'player',id:'p4'},2025),[]);assert.deepEqual(presenterQueue({...snapshot,galaPresenterAccess:undefined},{role:'player',id:'p4'}),[]);
+});

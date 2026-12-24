@@ -1,3 +1,4 @@
+import {recordingGrant,DEFAULT_GALA_RECORDING_ACCESS,GALA_DELIVERY_ORDER} from '../src/lib/galaAccess.js';
 import {awardDisplayNames} from '../src/lib/awardPlayerNames.js';
 import {albumOrder} from '../src/lib/albumRoster.js';
 import {validateAwardTeamLayout} from '../src/lib/awardTeams.js';
@@ -9,7 +10,7 @@ const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const safeId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(id);
-const empty=()=>({ballots:{},specialists:{},teams:{},awardTeamLayouts:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,awardsResultsPublished:false,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
+const empty=()=>({galaRecordingAccess:structuredClone(DEFAULT_GALA_RECORDING_ACCESS),ballots:{},specialists:{},teams:{},awardTeamLayouts:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,awardsResultsPublished:false,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
 const allowed=new Set(Object.keys(empty()));
 const privateKeys=['ballots','specialists','teams'];
 function onlyOwn(old,next,id,validate){
@@ -76,6 +77,7 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
   if(key==='attendance'){member();next.attendance=onlyOwn(state.attendance,value,id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Asistencia inválida.');});continue;}
   if(key==='external'&&!admin){member();if(!Array.isArray(value)||value.length!==state.external.length)fail('Solo el administrador carga partidos.',403);next.external=state.external.map(m=>{const submitted=value.find(v=>v.id===m.id);const clean=x=>{const {responses,figureVotes,figureResult,figureTotal,...rest}=x||{};return rest;};if(!submitted||!same(clean(m),clean(submitted)))fail('Partido inválido.',403);const figureVotes=onlyOwn(m.figureVotes||{},submitted.figureVotes||{},id,v=>{if(m.status!=='played'||m.figureVotingOpen===false)fail('La votación está cerrada.',409);if(!m.participantIds.includes(v)&&!(m.guests||[]).some(n=>`guest:${n}`===v))fail('Elegí a alguien que jugó.');});return {...m,figureVotes,responses:onlyOwn(m.responses||{},submitted.responses||{},id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Respuesta inválida.');})};});continue;}
   if(!admin)fail('Solo el administrador puede modificar ese registro.',403);
+  if(key==='galaRecordingAccess'){if(!value||typeof value!=='object'||Array.isArray(value)||value.year!==2026||typeof value.playerId!=='string'||(value.playerId&&!ids.includes(value.playerId))||!Array.isArray(value.awardKeys)||new Set(value.awardKeys).size!==value.awardKeys.length||value.awardKeys.some(k=>!GALA_DELIVERY_ORDER.includes(k)))fail('Elegí un jugador y premios válidos para el acceso privado.');}
   if(key==='awardTeamLayouts')validateAwardTeamLayout(value,next,players);
   if(key==='honors')fail('El historial se genera al cerrar la gala; no acepta resultados enviados por el navegador.');
   if(['awardsOpen','awardsResultsPublished','rolesOpen','galaFlyersPublished'].includes(key)){if(typeof value!=='boolean')fail('Estado inválido.');}
@@ -102,19 +104,23 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
 }
 function enriched(state,players,matches,votes,magazine,stickerValues={}){return {...empty(),...state,players,matches,votes,albumOrder:albumOrder(players,stickerValues),editions:[...(state.editions||[]),...(magazine||[]).filter(e=>!(state.editions||[]).some(x=>x.id===e.id)).map(e=>({...e,published:e.status==='published'||e.published===true,body:e.body||'',deck:e.deck||''}))]};}
 export function projectSeason(data,session){
- const admin=session?.role==='admin',id=session?.playerId,result=structuredClone(data),canSeeResults=admin||(!galaOpen(data)&&data.awardsResultsPublished===true);
+ const admin=session?.role==='admin',id=session?.playerId,result=structuredClone(data),grant=!galaOpen(data)&&data.players.some(p=>p.id===id)?recordingGrant(data,session):null,canSeeResults=admin||!!grant||(!galaOpen(data)&&data.awardsResultsPublished===true);
+ if(grant)result.galaPresenterAccess=grant;else delete result.galaPresenterAccess;
+ if(!admin)delete result.galaRecordingAccess;
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
  if(!canSeeResults){result.awardTeamLayouts={};}
  if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026);
  const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...awardDisplayNames(award,data)};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
  result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,awards.map(hideVoteTotals)]));
  result.honors=(result.honors||[]).map(edition=>({...edition,awards:(edition.awards||[]).map(hideVoteTotals)}));
+ if(grant&&data.awardsResultsPublished!==true){result.awardTeamLayouts=Object.fromEntries(Object.entries(result.awardTeamLayouts||{}).filter(([key])=>key.startsWith(grant.year+':')&&grant.awardKeys.includes(key.split(':')[1])));result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,Number(year)===grant.year?awards.filter(a=>grant.awardKeys.includes(a.key)):[]]));result.honors=result.honors.filter(e=>e.year===grant.year).map(e=>({...e,awards:e.awards.filter(a=>grant.awardKeys.includes(a.key))}));}
  result.resolvedAwards=result.resolvedAwardsByYear[2026]||[];
  if(!admin){for(const key of privateKeys)result[key]=Object.fromEntries(Object.entries(data[key]||{}).map(([category,votes])=>[category,own(votes,id)?{[id]:votes[id]}:{}]));result.editions=result.editions.filter(e=>e.published);}
+ if(grant){for(const key of privateKeys)result[key]={};}
  result.external=result.external.map(m=>{const counts={};for(const v of Object.values(m.figureVotes||{}))counts[v]=(counts[v]||0)+1;const max=Math.max(0,...Object.values(counts));const winners=Object.keys(counts).filter(k=>counts[k]===max);return {...m,figureTotal:Object.values(counts).reduce((a,b)=>a+b,0),figureResult:m.figureVotingOpen===false?winners.map(k=>k.startsWith('guest:')?k.slice(6):data.players.find(p=>p.id===k)?.name||'Jugador'):[],figureVotes:admin?m.figureVotes||{}:own(m.figureVotes,id)?{[id]:m.figureVotes[id]}:{}};});
  if(!session){
   const pick=(row,keys)=>Object.fromEntries(keys.filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
-  return {...empty(),awardsOpen:galaOpen(data),awardsResultsPublished:data.awardsResultsPublished===true,awardsResultsHidden:!canSeeResults,rolesOpen:false,
+  return {...empty(),galaRecordingAccess:null,awardsOpen:galaOpen(data),awardsResultsPublished:data.awardsResultsPublished===true,awardsResultsHidden:!canSeeResults,rolesOpen:false,
    players:data.players.map(p=>pick(p,['id','name','nickname','number','position','photoUrl'])),
    matches:data.matches.map(m=>({...pick(m,['id','date','mode','teamAName','teamBName','venue']),scoreA:m.scoreA??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:m.scoreB??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),
    votes:{},albumOrder:result.albumOrder||[],resolvedAwards:[],resolvedAwardsByYear:{},

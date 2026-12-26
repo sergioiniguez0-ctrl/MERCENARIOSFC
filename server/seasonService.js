@@ -1,3 +1,4 @@
+import {activeSeason,seasonArchive} from '../src/lib/seasons.js';
 import {recordingGrant,DEFAULT_GALA_RECORDING_ACCESS,GALA_DELIVERY_ORDER} from '../src/lib/galaAccess.js';
 import {awardDisplayNames} from '../src/lib/awardPlayerNames.js';
 import {albumOrder} from '../src/lib/albumRoster.js';
@@ -10,7 +11,7 @@ const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const safeId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(id);
-const empty=()=>({galaMemberRelease:true,galaRecordingAccess:structuredClone(DEFAULT_GALA_RECORDING_ACCESS),ballots:{},specialists:{},teams:{},awardTeamLayouts:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,awardsResultsPublished:false,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
+const empty=()=>({activeSeasonYear:2026,seasonRollovers:{},galaMemberRelease:true,galaRecordingAccess:structuredClone(DEFAULT_GALA_RECORDING_ACCESS),ballots:{},specialists:{},teams:{},awardTeamLayouts:{},posts:[],external:[],editions:[],honors:[],awardsOpen:true,awardsResultsPublished:false,rolesOpen:true,galaDeadline:'',galaFlyersPublished:false,attendance:{},assignments:{A:[],B:[]},upcoming:{date:'',time:'',venue:'',mode:'F8'}});
 const allowed=new Set(Object.keys(empty()));
 const privateKeys=['ballots','specialists','teams'];
 function onlyOwn(old,next,id,validate){
@@ -78,6 +79,8 @@ export function applySeasonChanges(state,changes,{session,players,matches,now=Da
   if(key==='external'&&!admin){member();if(!Array.isArray(value)||value.length!==state.external.length)fail('Solo el administrador carga partidos.',403);next.external=state.external.map(m=>{const submitted=value.find(v=>v.id===m.id);const clean=x=>{const {responses,figureVotes,figureResult,figureTotal,...rest}=x||{};return rest;};if(!submitted||!same(clean(m),clean(submitted)))fail('Partido inválido.',403);const figureVotes=onlyOwn(m.figureVotes||{},submitted.figureVotes||{},id,v=>{if(m.status!=='played'||m.figureVotingOpen===false)fail('La votación está cerrada.',409);if(!m.participantIds.includes(v)&&!(m.guests||[]).some(n=>`guest:${n}`===v))fail('Elegí a alguien que jugó.');});return {...m,figureVotes,responses:onlyOwn(m.responses||{},submitted.responses||{},id,v=>{if(!['Voy','No voy','Por confirmar'].includes(v))fail('Respuesta inválida.');})};});continue;}
   if(!admin)fail('Solo el administrador puede modificar ese registro.',403);
   if(key==='galaRecordingAccess'){if(!value||typeof value!=='object'||Array.isArray(value)||value.year!==2026||typeof value.playerId!=='string'||(value.playerId&&!ids.includes(value.playerId))||!Array.isArray(value.awardKeys)||new Set(value.awardKeys).size!==value.awardKeys.length||value.awardKeys.some(k=>!GALA_DELIVERY_ORDER.includes(k)))fail('Elegí un jugador y premios válidos para el acceso privado.');}
+  if(key==='seasonRollovers')fail('El archivo de temporadas se genera en el servidor.');
+  if(key==='activeSeasonYear'&&(value!==2027||activeSeason(state)!==2026))fail('Solo se puede iniciar la temporada 2027 desde 2026.');
   if(key==='awardTeamLayouts')validateAwardTeamLayout(value,next,players);
   if(key==='honors')fail('El historial se genera al cerrar la gala; no acepta resultados enviados por el navegador.');
   if(['awardsOpen','awardsResultsPublished','rolesOpen','galaFlyersPublished','galaMemberRelease'].includes(key)){if(typeof value!=='boolean')fail('Estado inválido.');}
@@ -107,9 +110,10 @@ export function projectSeason(data,session){
  const admin=session?.role==='admin',id=session?.playerId,result=structuredClone(data),grant=!galaOpen(data)&&data.players.some(p=>p.id===id)?recordingGrant(data,session):null,canSeeResults=admin||!!grant||(!galaOpen(data)&&data.awardsResultsPublished===true);
  if(grant)result.galaPresenterAccess=grant;else delete result.galaPresenterAccess;
  if(!admin){delete result.galaRecordingAccess;delete result.galaMemberRelease;}
+ result.seasonRollovers=Object.fromEntries(Object.entries(data.seasonRollovers||{}).map(([year,entry])=>[year,{year:Number(year),savedAt:entry.savedAt,nextYear:entry.nextYear,matchCount:entry.matchCount,externalCount:entry.externalCount}]));
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
  if(!canSeeResults){result.awardTeamLayouts={};}
- if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026);
+ if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026||!!data.seasonRollovers?.['2026']);
  const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...awardDisplayNames(award,data)};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
  result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,awards.map(hideVoteTotals)]));
  result.honors=(result.honors||[]).map(edition=>({...edition,awards:(edition.awards||[]).map(hideVoteTotals)}));
@@ -120,7 +124,7 @@ export function projectSeason(data,session){
  result.external=result.external.map(m=>{const counts={};for(const v of Object.values(m.figureVotes||{}))counts[v]=(counts[v]||0)+1;const max=Math.max(0,...Object.values(counts));const winners=Object.keys(counts).filter(k=>counts[k]===max);return {...m,figureTotal:Object.values(counts).reduce((a,b)=>a+b,0),figureResult:m.figureVotingOpen===false?winners.map(k=>k.startsWith('guest:')?k.slice(6):data.players.find(p=>p.id===k)?.name||'Jugador'):[],figureVotes:admin?m.figureVotes||{}:own(m.figureVotes,id)?{[id]:m.figureVotes[id]}:{}};});
  if(!session){
   const pick=(row,keys)=>Object.fromEntries(keys.filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
-  return {...empty(),galaMemberRelease:false,galaRecordingAccess:null,awardsOpen:galaOpen(data),awardsResultsPublished:data.awardsResultsPublished===true,awardsResultsHidden:!canSeeResults,rolesOpen:false,
+  return {...empty(),activeSeasonYear:activeSeason(data),seasonRollovers:result.seasonRollovers,galaMemberRelease:false,galaRecordingAccess:null,awardsOpen:galaOpen(data),awardsResultsPublished:data.awardsResultsPublished===true,awardsResultsHidden:!canSeeResults,rolesOpen:false,
    players:data.players.map(p=>pick(p,['id','name','nickname','number','position','photoUrl'])),
    matches:data.matches.map(m=>({...pick(m,['id','date','mode','teamAName','teamBName','venue']),scoreA:m.scoreA??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:m.scoreB??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),
    votes:{},albumOrder:result.albumOrder||[],resolvedAwards:[],resolvedAwardsByYear:{},
@@ -149,6 +153,16 @@ export function createSeasonService({db,now=Date.now}){
     if(images.some(s=>!s.exists))fail('Cargá los 12 flyers antes de habilitarlos.');
    }
    if(requested?.honors){if(session.role!=='admin'||galaOpen(state,now()))fail('Cerrá la gala para guardar la edición.',403);const year=Number(requested.honors.at(-1)?.year);if(!Number.isInteger(year)||year<2020||year>2099||state.honors.some(e=>e.year===year)||requested.honors.length!==state.honors.length+1)fail('Edición ya guardada o inválida.');state.honors.push({year,savedAt:new Date(now()).toISOString(),awards:annualWinners(enriched(state,players,matches,votes,parse(mag),parse(sv)||{}),year)});requested={...requested};delete requested.honors;}
+   if(requested.activeSeasonYear!==undefined){
+    if(session.role!=='admin')fail('Solo el administrador puede activar temporadas.',403);
+    if(requested.activeSeasonYear!==2027||activeSeason(state)!==2026||Object.keys(requested).length!==1)fail('Revisá la transición de temporada.');
+    if(galaOpen(state,now()))fail('Cerrá la gala de 2026 antes de iniciar la nueva temporada.');
+    const ref=db.collection('clubSeasonArchives').doc('2026'),existing=await tx.get(ref),source=enriched(state,players,matches,votes,parse(mag),parse(sv)||{}),snapshot=existing.exists?existing.data():{...seasonArchive(source,2026,now()),awards:annualWinners(source,2026)};
+    if(Buffer.byteLength(JSON.stringify(snapshot),'utf8')>850000)fail('El archivo requiere dividirse antes de activar la temporada. No se modificó ningún dato.');
+    if(!existing.exists)tx.set(ref,snapshot);
+    if(!state.honors.some(e=>e.year===2026))state.honors.push({year:2026,savedAt:snapshot.savedAt,awards:snapshot.awards});
+    state.seasonRollovers={...(state.seasonRollovers||{}),2026:{savedAt:snapshot.savedAt,nextYear:2027,matchCount:snapshot.matches.length,externalCount:snapshot.external.length}};
+   }
    const next=applySeasonChanges(state,requested,{session,players,matches,now:now()});
    if(Buffer.byteLength(JSON.stringify(next),'utf8')>850000)fail('La edición llegó al límite de tamaño. Archivá el contenido antes de agregar más.');
    tx.set(storage.doc('season2026'),{value:JSON.stringify(next),revision:rev(ss)+1,updatedAt:now()});

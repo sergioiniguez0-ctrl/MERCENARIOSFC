@@ -1,0 +1,9 @@
+import React,{useState} from 'react';
+import {activeSeason,seasonYears} from '../lib/seasons.js';
+import './seasonSwitcher.css';
+export function SeasonSwitcher({data,year,onChange}){return <div className="season-switcher"><label>Temporada<select aria-label="Ver temporada" value={year} onChange={e=>onChange(Number(e.target.value))}>{seasonYears(data).map(y=><option key={y} value={y}>{y}{y===activeSeason(data)?' · Actual':y>activeSeason(data)?' · Preparada':' · Historial'}</option>)}</select></label><span>{year>activeSeason(data)?'Vista previa · Estadísticas independientes':year<activeSeason(data)?'Historial conservado':'Cada temporada lleva sus propios números'}</span></div>}
+export function NewSeasonAdmin({data,update}){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),active=activeSeason(data),archive=data.seasonRollovers?.['2026'];
+ async function activate(){setBusy(true);setMessage('');try{const ok=await update(d=>({...d,activeSeasonYear:2027}));if(ok)setMessage('Temporada 2027 activa. El historial de 2026 quedó archivado.');}finally{setBusy(false);}}
+ return <section className="s-panel"><span className="s-eyebrow">NUEVA TEMPORADA</span><h2>Mercenarios 2027</h2><p>Los partidos, goles, asistencias y promedios de 2027 comienzan con sus propios registros. Los datos de 2026 se conservan.</p><p>Las figuritas mantienen su mejor distinción de 2026; si no ganaron un premio, llevan el sello Temporada 26.</p>{active<2027?<><button className="s-button" disabled={busy||data.awardsOpen} onClick={activate}>{busy?'Archivando 2026…':'Archivar 2026 y activar temporada 2027'}</button><p className="s-help">Guarda una copia de la temporada anterior antes de cambiar la vista inicial. La gala debe estar cerrada. No borra partidos.</p></>:<p role="status">Temporada 2027 activa{archive?` · 2026 archivada el ${new Date(archive.savedAt).toLocaleDateString('es-AR')}`:''}.</p>}{message&&<p role="status">{message}</p>}</section>;
+}

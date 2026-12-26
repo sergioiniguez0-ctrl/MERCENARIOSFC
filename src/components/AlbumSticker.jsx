@@ -4,7 +4,7 @@ import './albumExperience.css';
 import AlbumSeal from './AlbumSeal.jsx';
 import {awardPresentation} from '../lib/awardPresentations.js';
 import {prioritizedAwards} from '../lib/awardPriority.js';
-export default function AlbumSticker({player,rating,publicView,totals,awardKey,onDescription,onDetails,onAward,onImageError,eager=false}){
+export default function AlbumSticker({player,rating,publicView,totals,awardKey,onDescription,onDetails,onSeason,onAward,onImageError,eager=false}){
  const [flipped,setFlipped]=useState(false),p=player,orderedAwards=prioritizedAwards(p.distinctions);
  const featured=['gold','young','goals','assists'],frameAward=orderedAwards.find(a=>featured.includes(a.key)),frameTheme=frameAward?awardPresentation(frameAward.key):null;
  function tilt(e){if(!window.matchMedia('(hover:hover)').matches)return;const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--sticker-x',`${(e.clientY-r.top-r.height/2)/r.height*-7}deg`);e.currentTarget.style.setProperty('--sticker-y',`${(e.clientX-r.left-r.width/2)/r.width*8}deg`);}
@@ -12,9 +12,9 @@ export default function AlbumSticker({player,rating,publicView,totals,awardKey,o
   <div className="pa-card-3d">
    <div className="pa-card-front" aria-hidden={flipped||undefined} inert={flipped?'':undefined}>
     <button type="button" className="pa-turn-photo" onClick={()=>setFlipped(true)} aria-label={`Dar vuelta la figurita de ${p.name}`} aria-pressed={false}>
-     <div className="pa-portrait"><img src={p.photo} alt={`${p.name} con la camiseta de Mercenarios FC`} loading={eager?'eager':'lazy'} onError={()=>onImageError(p.id)}/>{!publicView&&rating&&<span className="pa-collection-value" aria-label={`Valoración ${rating.value}`}>{rating.value}</span>}<span className="pa-position">{p.position||'—'}</span><span className="pa-turn-hint"><RotateCw size={13}/> Dar vuelta</span></div>
+     <div className="pa-portrait"><img src={p.photo} alt={`${p.name} con la camiseta de Mercenarios FC`} loading={eager?'eager':'lazy'} onError={()=>onImageError?.(p.id)}/>{!publicView&&rating&&<span className="pa-collection-value" aria-label={`Valoración ${rating.value}`}>{rating.value}</span>}<span className="pa-position">{p.position||'—'}</span><span className="pa-turn-hint"><RotateCw size={13}/> Dar vuelta</span></div>
     </button>
-    <div className="pa-award-seals">{p.distinctions?.length?orderedAwards.slice(0,1).map((a,index)=><AlbumSeal primary={index===0} key={`${a.year}:${a.key}`} award={a} playerName={p.name} onClick={()=>onAward(p,a)}/>):<AlbumSeal season playerName={p.name} onClick={()=>onDetails(p)}/>}</div>
+    <div className="pa-award-seals">{p.distinctions?.length?orderedAwards.slice(0,1).map((a,index)=><AlbumSeal primary={index===0} key={`${a.year}:${a.key}`} award={a} playerName={p.name} onClick={()=>onAward(p,a)}/>):<AlbumSeal season playerName={p.name} onClick={()=>onSeason?onSeason(p):onDetails(p)}/>}</div>
    </div>
    <div className="pa-card-back" aria-hidden={!flipped||undefined} inert={!flipped?'':undefined}>
     <span className="pa-back-edition">MERCENARIOS FC · 2026</span><img src="/escudo-circular.webp" alt="" className="pa-back-crest"/><strong>{p.name}</strong><span className="pa-back-position">#{p.number??'—'} · {p.position||'Jugador'}</span>

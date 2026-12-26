@@ -361,3 +361,18 @@ test('released gala grants every registered member all 25 presentations without 
  assert.equal((await request(handler,'season',{revision:1,changes:{galaMemberRelease:true}},'admin')).code,200);assert.equal((await request(handler,'season',{},'p1','GET')).body.data.galaPresenterAccess.awardKeys.length,25);
  const stored=JSON.parse(db.docs.get('mercenarios/shared/storage/season2026').value);assert.deepEqual(stored.ballots['2026:gold'],{p1:'p2',p2:'p2'});assert.equal(stored.awardsResultsPublished,false);
 });
+
+test('season rollover archives 2026 atomically and never deletes matches, photos, votes or awards',async()=>{
+ const {handler,db}=await fixture();
+ const games=[{id:'m26',date:'2026-12-20',mode:'F8',participants:[{playerId:'p1',team:'A',goals:2,assists:1}]},{id:'m27',date:'2027-01-05',mode:'F8',participants:[{playerId:'p2',team:'B',goals:1,assists:0}]}];
+ store(db,'matches',games);store(db,'votes',{m26:{p2:'p1'},m27:{p1:'p2'}});storeSeason(db,{awardsOpen:false,awardsResultsPublished:false,ballots:{'2026:gold':{p1:'p2'}},specialists:{},teams:{}});
+ assert.equal((await request(handler,'season',{revision:0,changes:{activeSeasonYear:2027}},'p1')).code,403);assert.equal(db.docs.has('clubSeasonArchives/2026'),false);
+ const result=await request(handler,'season',{revision:0,changes:{activeSeasonYear:2027}},'admin');assert.equal(result.code,200);assert.equal(result.body.data.activeSeasonYear,2027);assert.equal(result.body.data.seasonRollovers[2026].matchCount,1);
+ const snapshot=db.docs.get('clubSeasonArchives/2026');assert.deepEqual(snapshot.matches.map(m=>m.id),['m26']);assert.deepEqual(snapshot.votes,{m26:{p2:'p1'}});assert.deepEqual(snapshot.awards.find(a=>a.key==='gold').ids,['p2']);assert.deepEqual(JSON.parse(db.docs.get('mercenarios/shared/storage/matches').value),games);assert.equal(JSON.parse(db.docs.get('mercenarios/shared/storage/players').value).length,roster.length);
+ const stored=JSON.parse(db.docs.get('mercenarios/shared/storage/season2026').value);assert.deepEqual(stored.ballots['2026:gold'],{p1:'p2'});assert.equal(stored.honors[0].year,2026);
+ const user=(await request(handler,'season',{},'p1','GET')).body.data;assert.equal(user.honors[0].year,2026);assert.equal(user.seasonRollovers[2026].votes,undefined);assert.equal(user.seasonRollovers[2026].ballots,undefined);
+ assert.equal((await request(handler,'season',{revision:1,changes:{activeSeasonYear:2027}},'admin')).code,400);assert.deepEqual(db.docs.get('clubSeasonArchives/2026'),snapshot);
+});
+test('an open gala blocks season rollover without writing an archive',async()=>{
+ const {handler,db}=await fixture();assert.equal((await request(handler,'season',{revision:0,changes:{activeSeasonYear:2027}},'admin')).code,400);assert.equal(db.docs.has('clubSeasonArchives/2026'),false);assert.equal((await request(handler,'season',{},'admin','GET')).body.data.activeSeasonYear,2026);
+});

@@ -14,7 +14,7 @@ export function rankingSnapshot(players,matches,votes){
    else if(['Fútbol 5','Fútbol 6'].includes(m.mode)){t.presenciasF56++;t.bonus+=0.1+(teamGoalsFor(m,part.team)>teamGoalsFor(m,part.team==='A'?'B':'A')?0.1:0)+(maxGoals>0&&Number(part.goals)===maxGoals?0.1:0);}
   }
  }
- return players.map(p=>{const t=totals[p.id],avg=t.pj?t.score/t.pj:0;const bonus=Math.round(t.bonus*100)/100;return {...p,...t,avg,rankingScore:Math.round(((t.pj?avg*t.confidence/100+6*(1-t.confidence/100):0)+bonus)*100)/100};}).sort((a,b)=>b.rankingScore-a.rankingScore||b.pj-a.pj||b.presenciasF56-a.presenciasF56);
+ return players.map(p=>{const t=totals[p.id],avg=t.pj?t.score/t.pj:0;const bonus=Math.round(t.bonus*100)/100;return {...p,...t,avg,rankingScore:Math.round(((t.pj?avg:0)+bonus)*100)/100};}).sort((a,b)=>b.rankingScore-a.rankingScore||b.pj-a.pj||b.presenciasF56-a.presenciasF56);
 }
 export function buildWeeklyJournal({players,matches,votes={},date=localToday(),today=localToday()}){
  const range=weekRange(date),cutoff=range.end<today?range.end:today;

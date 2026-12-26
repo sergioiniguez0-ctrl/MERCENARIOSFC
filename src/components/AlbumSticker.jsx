@@ -1,10 +1,11 @@
+import PlayerSeasonTotals from './PlayerSeasonTotals.jsx';
 import React,{useState} from 'react';
 import {RotateCw,BookOpen} from 'lucide-react';
 import './albumExperience.css';
 import AlbumSeal from './AlbumSeal.jsx';
 import {awardPresentation} from '../lib/awardPresentations.js';
 import {prioritizedAwards} from '../lib/awardPriority.js';
-export default function AlbumSticker({player,rating,publicView,totals,awardKey,onDescription,onDetails,onSeason,onAward,onImageError,eager=false}){
+export default function AlbumSticker({seasonData,player,rating,publicView,totals,awardKey,onDescription,onDetails,onSeason,onAward,onImageError,eager=false}){
  const [flipped,setFlipped]=useState(false),p=player,orderedAwards=prioritizedAwards(p.distinctions);
  const featured=['gold','young','goals','assists'],frameAward=orderedAwards.find(a=>featured.includes(a.key)),frameTheme=frameAward?awardPresentation(frameAward.key):null;
  function tilt(e){if(!window.matchMedia('(hover:hover)').matches)return;const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--sticker-x',`${(e.clientY-r.top-r.height/2)/r.height*-7}deg`);e.currentTarget.style.setProperty('--sticker-y',`${(e.clientX-r.left-r.width/2)/r.width*8}deg`);}
@@ -18,7 +19,7 @@ export default function AlbumSticker({player,rating,publicView,totals,awardKey,o
    </div>
    <div className="pa-card-back" aria-hidden={!flipped||undefined} inert={!flipped?'':undefined}>
     <span className="pa-back-edition">MERCENARIOS FC · 2026</span><img src="/escudo-circular.webp" alt="" className="pa-back-crest"/><strong>{p.name}</strong><span className="pa-back-position">#{p.number??'—'} · {p.position||'Jugador'}</span>
-    {totals&&<div className="pa-back-numbers">{[['PJ',totals.pj],['G',totals.goals],['A',totals.assists]].map(([label,n])=><span key={label}><b>{n}</b><small>{label}</small></span>)}</div>}
+    {!publicView&&seasonData&&<PlayerSeasonTotals compact data={seasonData} playerId={p.id}/>}
     <button type="button" className="pa-back-description" onClick={()=>onDescription(p)}><BookOpen size={14}/> Leer descripción</button>
     <button type="button" className="pa-back-more" onClick={()=>onDetails(p)}>Abrir ficha completa</button>
     <button type="button" className="pa-turn-return" onClick={()=>setFlipped(false)} aria-label={`Volver al frente de ${p.name}`}><RotateCw size={14}/> Volver al frente</button>

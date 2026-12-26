@@ -187,7 +187,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now(),getVide
      if(matches.length!==1){missing.push(item.name);continue;}
      const description=String(item.description||'').trim(),style=String(item.style||'').trim();
      const count=description.split(/\s+/).filter(Boolean).length;
-     if(count<75||count>85||description.length>1800||!style||style.length>120)throw error('Perfil inválido: '+item.name);
+     if(count<35||count>85||description.length>1800||!style||style.length>120)throw error('Perfil inválido: '+item.name);
      incoming[matches[0].id]={description,style};
     }
     const ref=storage.doc('playerDescriptions');
@@ -210,7 +210,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now(),getVide
     if(!profile||typeof profile.description!=='string'||typeof profile.style!=='string')throw error('Perfil inválido.');
     const description=profile.description.trim(),style=profile.style.trim();
     const count=description.split(/\s+/).filter(Boolean).length;
-    if(count<75||count>85||description.length>1800||!style||style.length>120)throw error('Usá entre 75 y 85 palabras y un estilo de hasta 120 caracteres.');
+    if(count<35||count>85||description.length>1800||!style||style.length>120)throw error('Usá entre 35 y 85 palabras y un estilo de hasta 120 caracteres.');
     await db.runTransaction(async tx=>{const snap=await tx.get(ref),profiles=parse(snap)||{};tx.set(ref,{value:JSON.stringify({...profiles,[id]:{description,style}}),revision:revision(snap)+1,updatedAt:now()});});
     return res.status(200).json({playerId:id,profile:{description,style}});
    }

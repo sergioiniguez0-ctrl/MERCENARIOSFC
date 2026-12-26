@@ -9,13 +9,13 @@ export const RANKING_FULL_CONFIDENCE_MATCHES=5;
 export function adjustedRankingAverage(average,pj){
  if(!pj)return {confidence:0,rankingScore:0,rankingEligible:false};
  const confidence=Math.min(1,pj/RANKING_FULL_CONFIDENCE_MATCHES);
- const lifted=7+(average-6)*confidence;
+ const lifted=7+(average-6);
  // Preserve differences while tapering exceptional scores towards 9.5.
  const adjusted=lifted>9?9+(lifted-9)/(1+2*(lifted-9)):lifted;
  return {confidence:Math.round(confidence*100),rankingScore:round(adjusted),rankingEligible:pj>=RANKING_MIN_MATCHES};
 }
 // Each official internal / completed club match carries equal weight, followed
-// by confidence regularization and the display lift. Stored match notes stay intact.
+// by the display lift, without confidence weighting. Stored match notes stay intact.
 export function clubRankingPreview(data){
  const rows=fullRanking(data.players,data.matches,data.votes).map(player=>({...player,originalScore:player.rankingScore,internalTotal:player.history.reduce((total,match)=>total+match.performance.rating,0),internalPj:player.pj,clubPoints:0,clubPj:0,clubGoals:0,clubAssists:0,clubMvp:0}));
  const byId=new Map(rows.map(player=>[player.id,player]));
@@ -34,5 +34,5 @@ export function clubRankingPreview(data){
    if(match.figureVotingOpen===false&&(match.figureResult||[]).some(name=>[player.name,player.nickname].includes(name)))player.clubMvp++;
   }
  }
- return rows.map(player=>{const pj=player.internalPj+player.clubPj,rawAverage=pj?(player.internalTotal+player.clubPoints)/pj:0;return {...player,clubPoints:round(player.clubPoints),clubAverage:player.clubPj?round(player.clubPoints/player.clubPj):null,rawAverage:round(rawAverage),...adjustedRankingAverage(rawAverage,pj),pj,goals:player.goals+player.clubGoals,assists:player.assists+player.clubAssists};}).sort((a,b)=>Number(b.rankingEligible)-Number(a.rankingEligible)||b.rankingScore-a.rankingScore||b.confidence-a.confidence||b.pj-a.pj||a.name.localeCompare(b.name,'es'));
+ return rows.map(player=>{const pj=player.internalPj+player.clubPj,rawAverage=pj?(player.internalTotal+player.clubPoints)/pj:0;return {...player,clubPoints:round(player.clubPoints),clubAverage:player.clubPj?round(player.clubPoints/player.clubPj):null,rawAverage:round(rawAverage),...adjustedRankingAverage(rawAverage,pj),pj,goals:player.goals+player.clubGoals,assists:player.assists+player.clubAssists};}).sort((a,b)=>Number(b.rankingEligible)-Number(a.rankingEligible)||b.rankingScore-a.rankingScore||b.pj-a.pj||a.name.localeCompare(b.name,'es'));
 }

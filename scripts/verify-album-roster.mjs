@@ -26,3 +26,13 @@ test('new season views start at zero and keep every original record available by
  const copy=seasonArchive(data,2026,1000);assert.deepEqual(copy.posts,data.posts);assert.deepEqual(copy.specialists,data.specialists);copy.matches[0].participants[0].goals=8;assert.equal(JSON.stringify(data),before);
  const updated={...data,matches:[...data.matches,{id:'m27',date:'2027-01-05',mode:'Fútbol 8',participants:[{playerId:'p1',team:'B',goals:3,assists:0}]}]};assert.equal(publicStats(seasonView(updated,2027).players,seasonView(updated,2027).matches)[0].goals,3);assert.equal(publicStats(seasonView(updated,2026).players,seasonView(updated,2026).matches)[0].goals,2);
 });
+
+
+test('sticker totals remain separate while confidence and achievements accumulate across years',async()=>{
+ const {seasonView,playerSeasonTotals}=await import('../src/lib/seasons.js');const {rankingSnapshot}=await import('../src/lib/weeklyJournal.js');const {achievementJourney}=await import('../src/lib/seasonAchievements.js');
+ const player={id:'p',name:'Uno',position:'DC'},game=(id,date,goals)=>({id,date,mode:'Fútbol 8',participants:[{playerId:'p',team:'A',position:'DC',goals,assists:1},{playerId:'q',team:'B',position:'DC',goals:0,assists:0}]}),data={players:[player],matches:[game('old','2026-12-01',2),game('new','2027-01-01',3)],votes:{},external:[]};
+ assert.deepEqual(playerSeasonTotals(data,'p'),[{year:2026,pj:1,goals:2,assists:1},{year:2027,pj:1,goals:3,assists:1}]);assert.equal(rankingSnapshot(data.players,data.matches,{})[0].confidence,40);assert.equal(rankingSnapshot(data.players,seasonView(data,2027).matches,{})[0].confidence,20);assert.equal(achievementJourney(player,data.matches,{}).count,2);assert.equal(seasonView(data,2027).matches.length,1);
+});
+test('legacy football descriptions display about half their words without altering the source',async()=>{
+ const {conciseDescription}=await import('../src/lib/playerDescriptionSummary.js');const original=Array(80).fill('jugador').join(' ');assert.equal(conciseDescription(original).split(/\s+/).length,40);assert.equal(original.split(/\s+/).length,80);const short='Un jugador rápido y solidario.';assert.equal(conciseDescription(short),short);
+});

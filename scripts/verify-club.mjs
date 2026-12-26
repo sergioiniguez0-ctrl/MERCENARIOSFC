@@ -120,6 +120,7 @@ test('only administrator can save/import profiles; public storage endpoints neve
  assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile},'p1')).code,403);
  assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile},'admin')).code,200);
  assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile:{...profile,description:'Corto'}},'admin')).code,400);
+ assert.equal((await request(handler,'playerDescription',{playerId:'p1',profile:{...profile,description:Array(40).fill('breve').join(' ')}},'admin')).code,200);
  for(const who of [null,'p1'])assert.equal((await request(handler,'get',{key:'playerDescriptions'},who,'GET')).code,403);
  assert.equal((await request(handler,'list',{prefix:''},null,'GET')).code,403);
  assert.equal((await request(handler,'importPlayerDescriptions',{profiles:[]},'p1')).code,403);

@@ -377,3 +377,27 @@ test('season rollover archives 2026 atomically and never deletes matches, photos
 test('an open gala blocks season rollover without writing an archive',async()=>{
  const {handler,db}=await fixture();assert.equal((await request(handler,'season',{revision:0,changes:{activeSeasonYear:2027}},'admin')).code,400);assert.equal(db.docs.has('clubSeasonArchives/2026'),false);assert.equal((await request(handler,'season',{},'admin','GET')).body.data.activeSeasonYear,2026);
 });
+
+
+test('players choose only their own free dorsal and admin can correct every player',async()=>{
+ const {handler,db}=await fixture();const stored=()=>JSON.parse(db.docs.get('mercenarios/shared/storage/players').value);
+ const original=structuredClone(stored());
+ assert.equal((await request(handler,'profile',{playerId:'p1',profile:{number:33}})).code,401);
+ assert.equal((await request(handler,'profile',{playerId:'p2',profile:{number:33}},'p1')).code,403);
+ assert.deepEqual(stored(),original);
+ assert.equal((await request(handler,'profile',{profile:{number:33}},'p1')).code,200);
+ assert.equal(stored().find(p=>p.id==='p1').number,33);
+ assert.deepEqual(stored().filter(p=>p.id!=='p1'),original.filter(p=>p.id!=='p1'));
+ const before=structuredClone(stored());
+ assert.equal((await request(handler,'profile',{profile:{number:2}},'p1')).code,400);
+ for(const number of [0,100,1.5])assert.equal((await request(handler,'profile',{profile:{number}},'p1')).code,400);
+ assert.deepEqual(stored(),before);
+ assert.equal((await request(handler,'profile',{playerId:'p1',profile:{number:44}},'admin')).code,200);
+ assert.equal((await request(handler,'profile',{playerId:'p2',profile:{number:33}},'admin')).code,200);
+ assert.equal(stored().find(p=>p.id==='p1').number,44);assert.equal(stored().find(p=>p.id==='p2').number,33);
+ const taken=structuredClone(stored());assert.equal((await request(handler,'profile',{profile:{number:33}},'p1')).code,400);assert.deepEqual(stored(),taken);
+});
+test('concurrent requests cannot assign one dorsal to two players',async()=>{
+ const {handler,db}=await fixture();const results=await Promise.all(['p1','p2'].map(id=>request(handler,'profile',{profile:{number:55}},id)));
+ assert.deepEqual(results.map(r=>r.code).sort(),[200,400]);const players=JSON.parse(db.docs.get('mercenarios/shared/storage/players').value);assert.equal(players.filter(p=>p.number===55).length,1);assert.equal(new Set(players.map(p=>p.number)).size,players.length);
+});

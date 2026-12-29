@@ -1,3 +1,4 @@
+import {recordSeason,inSeason} from '../src/lib/seasonIdentity.js';
 import {activeSeason,seasonArchive} from '../src/lib/seasons.js';
 import {recordingGrant,DEFAULT_GALA_RECORDING_ACCESS,GALA_DELIVERY_ORDER} from '../src/lib/galaAccess.js';
 import {awardDisplayNames} from '../src/lib/awardPlayerNames.js';
@@ -114,7 +115,7 @@ export function projectSeason(data,session){
  result.awardsResultsHidden=!canSeeResults;result.awardsResultsPreview=admin;
  if(!canSeeResults){result.awardTeamLayouts={};}
  if(!canSeeResults)result.honors=(result.honors||[]).filter(e=>e.year!==2026||!!data.seasonRollovers?.['2026']);
- const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>Number(m.date.slice(0,4)))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...awardDisplayNames(award,data)};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
+ const years=new Set([2026,...Object.keys(data.ballots||{}).map(k=>Number(k.split(':')[0])),...Object.keys(data.teams||{}).map(k=>Number(k.split(':')[0])),...data.matches.map(m=>recordSeason(m))]);result.resolvedAwardsByYear=Object.fromEntries([...years].filter(Number.isInteger).map(year=>[year,canSeeResults&&!galaOpen(data)?annualWinners(data,year):[]]));const hideVoteTotals=award=>{const clean={...awardDisplayNames(award,data)};if(!clean.automatic)delete clean.count;delete clean.selectionCounts;return clean;};
  result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,awards.map(hideVoteTotals)]));
  result.honors=(result.honors||[]).map(edition=>({...edition,awards:(edition.awards||[]).map(hideVoteTotals)}));
  if(grant&&data.awardsResultsPublished!==true){result.awardTeamLayouts=Object.fromEntries(Object.entries(result.awardTeamLayouts||{}).filter(([key])=>key.startsWith(grant.year+':')&&grant.awardKeys.includes(key.split(':')[1])));result.resolvedAwardsByYear=Object.fromEntries(Object.entries(result.resolvedAwardsByYear).map(([year,awards])=>[year,Number(year)===grant.year?awards.filter(a=>grant.awardKeys.includes(a.key)):[]]));result.honors=result.honors.filter(e=>e.year===grant.year).map(e=>({...e,awards:e.awards.filter(a=>grant.awardKeys.includes(a.key))}));}
@@ -126,11 +127,11 @@ export function projectSeason(data,session){
   const pick=(row,keys)=>Object.fromEntries(keys.filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
   return {...empty(),activeSeasonYear:activeSeason(data),seasonRollovers:result.seasonRollovers,galaMemberRelease:false,galaRecordingAccess:null,awardsOpen:galaOpen(data),awardsResultsPublished:data.awardsResultsPublished===true,awardsResultsHidden:!canSeeResults,rolesOpen:false,
    players:data.players.map(p=>pick(p,['id','name','nickname','number','position','photoUrl'])),
-   matches:data.matches.map(m=>({...pick(m,['id','date','mode','teamAName','teamBName','venue']),scoreA:m.scoreA??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:m.scoreB??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),
+   matches:data.matches.map(m=>({...pick(m,['id','date','seasonYear','mode','teamAName','teamBName','venue']),scoreA:m.scoreA??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='A'?p.goals:p.ownGoals)||0),0),scoreB:m.scoreB??(m.participants||[]).reduce((n,p)=>n+(Number(p.team==='B'?p.goals:p.ownGoals)||0),0),participants:[],awards:[]})),
    votes:{},albumOrder:result.albumOrder||[],resolvedAwards:[],resolvedAwardsByYear:{},
    publicAwards:result.resolvedAwards.map(a=>pick(a,['key','title','names'])),
    external:result.external.filter(m=>m.status==='played').map(m=>pick(m,['id','date','opponent','status','for','against','venue','mode','figureResult'])),
-   editions:result.editions.map(e=>pick(e,['id','date','title','deck','body','protagonist','matchId','published'])),
+   editions:result.editions.map(e=>pick(e,['id','date','seasonYear','title','deck','body','protagonist','matchId','published'])),
    upcoming:pick(data.upcoming||{},['date','time','venue','mode'])};
  }
 

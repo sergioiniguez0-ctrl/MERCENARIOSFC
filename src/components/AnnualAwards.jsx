@@ -1,3 +1,4 @@
+import {recordSeason,inSeason} from '../lib/seasonIdentity.js';
 import React, {useState} from 'react';
 import {Trophy,Star,Goal,Sparkles,Users,Check,Copy} from 'lucide-react';
 import {displayName} from '../lib/playerProfile.js';
@@ -5,13 +6,13 @@ import {TEAM_SLOTS,emptyBallot,isYouthEligible,validateBallot} from '../lib/annu
 const currentYear=Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'America/Argentina/Buenos_Aires'}).format(new Date()));
 function read(year){try{const value=JSON.parse(localStorage.getItem(`mercenarios_annual_personal_${year}`));return value?.team?.length===8?{...emptyBallot(),...value}:emptyBallot();}catch{return emptyBallot();}}
 export default function AnnualAwards({players,matches}){
- const years=[...new Set([currentYear,...matches.map(m=>Number(String(m.date).slice(0,4))).filter(Number.isInteger)])].sort((a,b)=>b-a);
+ const years=[...new Set([currentYear,...matches.map(m=>recordSeason(m)).filter(Number.isInteger)])].sort((a,b)=>b-a);
  const [year,setYear]=useState(currentYear);
  return <AwardsForm key={year} year={year} years={years} onYear={setYear} players={players} matches={matches}/>;
 }
 function AwardsForm({year,years,onYear,players,matches}){
  const [ballot,setBallot]=useState(()=>read(year)),[message,setMessage]=useState(''),[saved,setSaved]=useState(false);
- const season=matches.filter(m=>String(m.date).startsWith(String(year))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const season=matches.filter(m=>inSeason(m,year)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const youth=players.filter(isYouthEligible);
  function patch(key,value){setBallot(b=>({...b,[key]:value}));setSaved(false);setMessage('');}
  const options=list=>list.map(p=><option key={p.id} value={p.id}>#{p.number} {displayName(p)}</option>);

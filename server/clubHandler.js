@@ -1,3 +1,4 @@
+import {validSeasonYear} from '../src/lib/seasonIdentity.js';
 import {recordingGrant} from '../src/lib/galaAccess.js';
 import {galaOpen} from '../src/lib/yearEnd.js';
 import {AWARD_FLYERS} from '../src/lib/awardFlyers.js';
@@ -340,7 +341,7 @@ export function createClubHandler({db,env=process.env,now=()=>Date.now(),getVide
     if(key==='upcomingMatchday')validatePreview(value,parse(await storage.doc('players').get())||[],!!value.confirmed);
     if(key==='matches'){
      if(!Array.isArray(value))throw error('Partidos inválidos.');
-     for(const m of value){if(!safeKey(m.id)||!Array.isArray(m.participants)||!m.date||!m.mode)throw error('Revisá los datos del partido.');const ids=m.participants.map(p=>p.playerId);for(const team of ['A','B']){const captain=m.captains?.[team];if(captain&&!m.participants.some(p=>p.playerId===captain&&p.team===team))throw error('El capitán debe pertenecer a su equipo.');}if(new Set(ids).size!==ids.length||(m.awards||[]).some(a=>!ids.includes(a.playerId)))throw error('Los participantes y reconocimientos del partido no son válidos.');}
+     for(const m of value){if(m.seasonYear!==undefined&&!validSeasonYear(m.seasonYear))throw error('Temporada inválida.');if(!safeKey(m.id)||!Array.isArray(m.participants)||!m.date||!m.mode)throw error('Revisá los datos del partido.');const ids=m.participants.map(p=>p.playerId);for(const team of ['A','B']){const captain=m.captains?.[team];if(captain&&!m.participants.some(p=>p.playerId===captain&&p.team===team))throw error('El capitán debe pertenecer a su equipo.');}if(new Set(ids).size!==ids.length||(m.awards||[]).some(a=>!ids.includes(a.playerId)))throw error('Los participantes y reconocimientos del partido no son válidos.');}
     }
     const ref=storage.doc(key);
     const result=await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(body.revision!==revision(snap))throw error('Los datos cambiaron. Actualizá y volvé a guardar.',409);const rev=revision(snap)+1;tx.set(ref,{value:JSON.stringify(value),revision:rev,updatedAt:now()});return {key,value:JSON.stringify(value),revision:rev,shared:true};});if(key==='upcomingMatchday'&&value?.confirmed)result.missions=await assignDraftMissions(value);return res.status(200).json(result);

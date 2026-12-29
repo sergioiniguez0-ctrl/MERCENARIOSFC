@@ -1,3 +1,4 @@
+import {validSeasonYear} from './seasonIdentity.js';
 export const MAGAZINE_KEY='magazine';
 export const LIMITS={title:120,deck:600,body:20000,protagonist:60,date:10,number:20,matchId:180};
 export function validateEditions(value){
@@ -5,6 +6,7 @@ export function validateEditions(value){
  const ids=new Set();
  for(const e of value){
   if(!e||typeof e.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(e.id)||ids.has(e.id))throw new Error('Edición inválida.');ids.add(e.id);
+  if(e.seasonYear!==undefined&&!validSeasonYear(e.seasonYear))throw new Error('Temporada inválida.');
   if(!['draft','published'].includes(e.status))throw new Error('Estado inválido.');
   for(const [key,max] of Object.entries(LIMITS))if(typeof e[key]!=='string'||e[key].length>max)throw new Error(`Revisá el campo ${key}.`);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||Number.isNaN(Date.parse(e.date+'T12:00:00Z'))||new Date(e.date+'T12:00:00Z').toISOString().slice(0,10)!==e.date)throw new Error('Fecha inválida.');

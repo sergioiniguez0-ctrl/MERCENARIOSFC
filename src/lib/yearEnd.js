@@ -1,8 +1,9 @@
+import {inSeason} from './seasonIdentity.js';
 import {awardPlayerName,awardDisplayNames} from './awardPlayerNames.js';
 import {awardTeam} from './awardTeams.js';
 import {publicStats,privateStats,leaders,ROLES,FORMATIONS,keyFor,nameOf,eligibleYoung} from './seasonPreview.js';
 export const EDITION=2026;
-export const inYear=(rows,year=EDITION)=>rows.filter(x=>(String(x.date||'').startsWith(`${year}-`)||x.date===''&&x.year===Number(year)));
+export const inYear=(rows,year=EDITION)=>rows.filter(x=>inSeason(x,year));
 export function galaOpen(data,now=Date.now()){return data.awardsOpen!==false&&(!data.galaDeadline||now<Date.parse(data.galaDeadline));}
 export const galaResultsVisible=data=>!galaOpen(data)&&(data.awardsResultsPublished===true||data.awardsResultsPreview===true||!!data.galaPresenterAccess);
 export function yearSummary(data,year=EDITION){const matches=inYear(data.matches,year),stats=publicStats(data.players,matches,inYear(data.external,year));return {matches,stats,external:inYear(data.external,year).filter(m=>m.status==='played'),posts:inYear(data.posts,year),editions:inYear(data.editions,year).filter(e=>e.published),goals:stats.reduce((s,p)=>s+p.goals,0),assists:stats.reduce((s,p)=>s+p.assists,0),active:stats.filter(p=>p.pj>0).length};}
